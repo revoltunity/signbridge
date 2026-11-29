@@ -7,10 +7,13 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node tests/handmlp.test.mjs"
+    "test": "node tests/handmlp.test.mjs && node tests/bonemap.test.mjs && node tests/retarget.test.mjs && node tests/rigCalibration.test.mjs && node tests/referencePose.test.mjs && node tests/liveRetarget.test.mjs && node tests/avatarPose.test.mjs && node tests/signPlayback.test.mjs && node tests/avatarFixes.test.mjs && node tests/upperBody.test.mjs && node tests/upperBodyRetarget.test.mjs",
+    "preview:rig": "vite --open /rig-calibration-preview.html"
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "^1.2.3",
+    "@react-three/drei": "^9.122.0",
+    "@react-three/fiber": "^8.18.0",
     "@supabase/supabase-js": "^2.57.0",
     "lucide-react": "^0.468.0",
     "react": "^18.3.1",

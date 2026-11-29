@@ -13,8 +13,8 @@ def main():
     if a.show < 1:
         ap.error('--show harus >= 1')
     with np.load(a.npz, allow_pickle=False) as z:
-        if 'ver' not in z.files or int(z['ver']) != 3:
-            raise SystemExit('NPZ bukan format v3. Jalankan extract.py versi terbaru.')
+        if 'ver' not in z.files or int(z['ver']) != 4:
+            raise SystemExit('NPZ bukan format v4. Jalankan extract.py versi terbaru.')
         files, cls, grp = z['files'], z['cls'], z['grp']
         class_names = [str(x) for x in z['class_names']]
     for c in class_names:

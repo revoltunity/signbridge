@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "model": "hand_anatomical_baked.glb",
+  "note": "from/to = indeks landmark MediaPipe Hands (0-20). to=null berarti tulang akar yang hanya memakai landmark 'from' (posisi pergelangan). Landmark boleh muncul berulang sebagai titik sambungan antarsegmen.",
+  "landmarkCount": 21,
+  "bones": [
+    {"joint": "radius_ulna", "finger": "wrist", "segment": 0, "from": 0, "to": null},
+    {"joint": "thumb_trapez", "finger": "thumb", "segment": 0, "from": 0, "to": 1},
+    {"joint": "thumb_meta", "finger": "thumb", "segment": 1, "from": 1, "to": 2},
+    {"joint": "thumb_prox", "finger": "thumb", "segment": 2, "from": 2, "to": 3},
+    {"joint": "thumb_dist", "finger": "thumb", "segment": 3, "from": 3, "to": 4},
+    {"joint": "index_meta", "finger": "index", "segment": 0, "from": 0, "to": 5},
+    {"joint": "index_prox", "finger": "index", "segment": 1, "from": 5, "to": 6},
+    {"joint": "index_midd", "finger": "index", "segment": 2, "from": 6, "to": 7},
+    {"joint": "index_dist", "finger": "index", "segment": 3, "from": 7, "to": 8},
+    {"joint": "midd_meta", "finger": "middle", "segment": 0, "from": 0, "to": 9},
+    {"joint": "midd_prox", "finger": "middle", "segment": 1, "from": 9, "to": 10},
+    {"joint": "midd_midd", "finger": "middle", "segment": 2, "from": 10, "to": 11},
+    {"joint": "midd_dist", "finger": "middle", "segment": 3, "from": 11, "to": 12},
+    {"joint": "ring_meta", "finger": "ring", "segment": 0, "from": 0, "to": 13},
+    {"joint": "ring_prox", "finger": "ring", "segment": 1, "from": 13, "to": 14},
+    {"joint": "ring_midd", "finger": "ring", "segment": 2, "from": 14, "to": 15},
+    {"joint": "ring_dist", "finger": "ring", "segment": 3, "from": 15, "to": 16},
+    {"joint": "pinky_meta", "finger": "pinky", "segment": 0, "from": 0, "to": 17},
+    {"joint": "pinky_prox", "finger": "pinky", "segment": 1, "from": 17, "to": 18},
+    {"joint": "pinky_midd", "finger": "pinky", "segment": 2, "from": 18, "to": 19},
+    {"joint": "pinky_dist", "finger": "pinky", "segment": 3, "from": 19, "to": 20}
+  ]
+}

@@ -1,0 +1,233 @@
+{
+  "model": "hand_anatomical_baked.glb",
+  "skin_joint_count": 21,
+  "skinned_meshes": [
+    "Hand",
+    "Nails"
+  ],
+  "bind_identity_max_abs_error": 4.0387167139499525e-06,
+  "directions": [
+    {
+      "joint": "radius_ulna",
+      "status": "root",
+      "rest_direction_local": null,
+      "source": "root branches into five finger chains"
+    },
+    {
+      "joint": "thumb_trapez",
+      "status": "derived",
+      "rest_direction_local": [
+        0.0,
+        1.0,
+        -9e-08
+      ],
+      "source": "child world position transformed into joint local frame"
+    },
+    {
+      "joint": "thumb_meta",
+      "status": "derived",
+      "rest_direction_local": [
+        -1e-07,
+        1.0,
+        3e-08
+      ],
+      "source": "child world position transformed into joint local frame"
+    },
+    {
+      "joint": "thumb_prox",
+      "status": "derived",
+      "rest_direction_local": [
+        1e-07,
+        1.0,
+        -1.2e-07
+      ],
+      "source": "child world position transformed into joint local frame"
+    },
+    {
+      "joint": "thumb_dist",
+      "status": "derived_terminal_proxy",
+      "rest_direction_local": [
+        0.08207308,
+        0.9965071,
+        -0.01541475
+      ],
+      "source": "weighted centroid of Nails vertices in joint local bind frame",
+      "nail_vertex_count": 36,
+      "all_weights_to_joint": true
+    },
+    {
+      "joint": "index_meta",
+      "status": "derived",
+      "rest_direction_local": [
+        -0.0,
+        1.0,
+        6e-08
+      ],
+      "source": "child world position transformed into joint local frame"
+    },
+    {
+      "joint": "index_prox",
+      "status": "derived",
+      "rest_direction_local": [
+        -1e-08,
+        1.0,
+        1e-07
+      ],
+      "source": "child world position transformed into joint local frame"
+    },
+    {
+      "joint": "index_midd",
+      "status": "derived",
+      "rest_direction_local": [
+        -4e-08,
+        1.0,
+        9e-08
+      ],
+      "source": "child world position transformed into joint local frame"
+    },
+    {
+      "joint": "index_dist",
+      "status": "derived_terminal_proxy",
+      "rest_direction_local": [
+        0.1324452,
+        0.98032072,
+        0.14638838
+      ],
+      "source": "weighted centroid of Nails vertices in joint local bind frame",
+      "nail_vertex_count": 36,
+      "all_weights_to_joint": true
+    },
+    {
+      "joint": "midd_meta",
+      "status": "derived",
+      "rest_direction_local": [
+        -0.0,
+        1.0,
+        1e-08
+      ],
+      "source": "child world position transformed into joint local frame"
+    },
+    {
+      "joint": "midd_prox",
+      "status": "derived",
+      "rest_direction_local": [
+        -2e-08,
+        1.0,
+        -0.0
+      ],
+      "source": "child world position transformed into joint local frame"
+    },
+    {
+      "joint": "midd_midd",
+      "status": "derived",
+      "rest_direction_local": [
+        6e-08,
+        1.0,
+        -1e-07
+      ],
+      "source": "child world position transformed into joint local frame"
+    },
+    {
+      "joint": "midd_dist",
+      "status": "derived_terminal_proxy",
+      "rest_direction_local": [
+        0.12459689,
+        0.99209987,
+        -0.0146103
+      ],
+      "source": "weighted centroid of Nails vertices in joint local bind frame",
+      "nail_vertex_count": 64,
+      "all_weights_to_joint": true
+    },
+    {
+      "joint": "ring_meta",
+      "status": "derived",
+      "rest_direction_local": [
+        1e-08,
+        1.0,
+        -2e-08
+      ],
+      "source": "child world position transformed into joint local frame"
+    },
+    {
+      "joint": "ring_prox",
+      "status": "derived",
+      "rest_direction_local": [
+        -0.0,
+        1.0,
+        2e-08
+      ],
+      "source": "child world position transformed into joint local frame"
+    },
+    {
+      "joint": "ring_midd",
+      "status": "derived",
+      "rest_direction_local": [
+        2e-08,
+        1.0,
+        3e-08
+      ],
+      "source": "child world position transformed into joint local frame"
+    },
+    {
+      "joint": "ring_dist",
+      "status": "derived_terminal_proxy",
+      "rest_direction_local": [
+        0.16290019,
+        0.98654301,
+        -0.01401519
+      ],
+      "source": "weighted centroid of Nails vertices in joint local bind frame",
+      "nail_vertex_count": 38,
+      "all_weights_to_joint": true
+    },
+    {
+      "joint": "pinky_meta",
+      "status": "derived",
+      "rest_direction_local": [
+        1e-08,
+        1.0,
+        2e-08
+      ],
+      "source": "child world position transformed into joint local frame"
+    },
+    {
+      "joint": "pinky_prox",
+      "status": "derived",
+      "rest_direction_local": [
+        1e-08,
+        1.0,
+        2e-08
+      ],
+      "source": "child world position transformed into joint local frame"
+    },
+    {
+      "joint": "pinky_midd",
+      "status": "derived",
+      "rest_direction_local": [
+        -2e-08,
+        1.0,
+        2e-07
+      ],
+      "source": "child world position transformed into joint local frame"
+    },
+    {
+      "joint": "pinky_dist",
+      "status": "derived_terminal_proxy",
+      "rest_direction_local": [
+        0.0934456,
+        0.99384557,
+        0.05948869
+      ],
+      "source": "weighted centroid of Nails vertices in joint local bind frame",
+      "nail_vertex_count": 30,
+      "all_weights_to_joint": true
+    }
+  ],
+  "limitations": [
+    "Terminal direction is a nail-mesh centroid proxy, not an exact fingertip centerline endpoint.",
+    "This report establishes rest directions in each joint's local frame only.",
+    "No MediaPipe-to-GLB coordinate transform is derived because no paired reference pose is available in this archive.",
+    "No production quaternion or GLB transform is applied."
+  ]
+}

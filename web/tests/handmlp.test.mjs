@@ -48,3 +48,29 @@ for (let i = 0; i < 3; i++) eng.push({ t: (t += 1 / 30), hands: toLm(sample.hand
 for (let i = 0; i < 30; i++) eng.push({ t: (t += 1 / 30), hands: [], width: 1280, height: 720 });
 assert.equal(events.filter(e => e.type === 'result').length, 0, 'sekilas tidak boleh dilaporkan');
 console.log('handmlp.test: OK');
+
+// rearmAfterConfirm: isyarat berikutnya langsung diproses tanpa tangan turun; pose yang sama ditahan tidak diulang
+{
+  const toL = h => toLm(h);
+  const ev = [];
+  const e2 = createStaticEngine({ model: fx.model, onEvent: e => ev.push(e), decision: { minConfidence: 0.6, minMargin: 0.3 }, rearmAfterConfirm: true });
+  // cari dua kasus fixture dengan kelas berbeda yang sama-sama dikonfirmasi
+  const confirmedLabel = c => {
+    const tmp = []; const m = createStaticEngine({ model: fx.model, onEvent: x => tmp.push(x), decision: { minConfidence: 0.6, minMargin: 0.3 } });
+    let tt = 0; for (let i = 0; i < 30; i++) m.push({ t: (tt += 1 / 30), hands: toL(c.hands), width: 1280, height: 720 });
+    return tmp.find(x => x.type === 'result' && x.status === 'confirmed')?.label ?? null;
+  };
+  const withLabel = fx.cases.map(c => ({ c, label: confirmedLabel(c) })).filter(x => x.label);
+  const a = withLabel[0], b = withLabel.find(x => x.label !== a.label);
+  assert.ok(a && b, 'fixture harus punya dua kelas berbeda yang bisa dikonfirmasi');
+  let tt = 100;
+  for (let i = 0; i < 45; i++) e2.push({ t: (tt += 1 / 30), hands: toL(a.c.hands), width: 1280, height: 720 }); // ditahan 1,5 dtk
+  assert.equal(ev.filter(e => e.type === 'result').length, 1, 'pose yang ditahan tidak boleh diulang');
+  for (let i = 0; i < 45; i++) e2.push({ t: (tt += 1 / 30), hands: toL(b.c.hands), width: 1280, height: 720 }); // ganti pose tanpa menurunkan tangan
+  const r2 = ev.filter(e => e.type === 'result' && e.status === 'confirmed');
+  assert.deepEqual(r2.map(e => e.label), [a.label, b.label], 'isyarat berikutnya harus langsung diproses');
+  for (let i = 0; i < 30; i++) e2.push({ t: (tt += 1 / 30), hands: [], width: 1280, height: 720 });
+  for (let i = 0; i < 45; i++) e2.push({ t: (tt += 1 / 30), hands: toL(b.c.hands), width: 1280, height: 720 }); // setelah tangan turun, boleh lagi
+  assert.equal(ev.filter(e => e.type === 'result' && e.status === 'confirmed').length, 3);
+  console.log('rearm: OK');
+}

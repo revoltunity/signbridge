@@ -466,3 +466,148 @@ h3 {
   padding: .4rem .6rem;
 }
 #sensitivity:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* ---------- Model tangan 3D ---------- */
+
+.sign-note-3d {
+  align-items: center;
+  flex-wrap: wrap;
+  transform: none;
+  margin-left: 0;
+}
+
+.hand3d-view {
+  flex: 0 0 220px;
+  width: 220px;
+  height: 260px;
+  overflow: hidden;
+  border-radius: 18px;
+  background: var(--paper);
+}
+
+.hand3d-view canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.sign-note-3d > div:last-child {
+  flex: 1;
+  min-width: 180px;
+}
+
+@media (max-width: 899px) {
+  .sign-note-3d {
+    align-items: center;
+  }
+
+  .hand3d-view {
+    width: 100%;
+    max-width: 280px;
+    flex-basis: 100%;
+    height: 280px;
+  }
+}
+
+
+/* Kontrol pose tangan 3D */
+.hand3d-panel {
+  width: 100%;
+  min-width: 0;
+}
+
+.hand3d-controls {
+  width: 100%;
+  margin-top: 10px;
+}
+
+.hand3d-controls p {
+  margin-bottom: 10px;
+}
+
+.hand3d-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.hand3d-buttons button {
+  padding: 8px 12px;
+  border: 1px solid var(--border, #ddd);
+  border-radius: 9px;
+  background: var(--paper, #fff);
+  color: inherit;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.hand3d-buttons button.active {
+  background: var(--primary, #2563eb);
+  color: white;
+  border-color: transparent;
+}
+
+.hand3d-buttons button:hover {
+  opacity: 0.8;
+}
+
+
+/* Hasil pencocokan teks ke kosakata SIBI */
+.sign-result {
+  margin: 20px 0;
+  padding: 18px;
+  border: 1px solid var(--border, #ddd);
+  border-radius: 16px;
+  background: var(--paper, #fff);
+}
+
+.sign-result h3 {
+  margin: 0 0 12px;
+}
+
+.sign-result-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 14px;
+  font-size: 13px;
+}
+
+.sign-word-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.sign-word {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 9px 12px;
+  border: 1px solid var(--border, #ddd);
+  border-radius: 10px;
+}
+
+.sign-word strong {
+  font-size: 14px;
+}
+
+.sign-word small {
+  font-size: 11px;
+}
+
+.sign-word-available {
+  border-color: #299b69;
+  background: #eaf8f0;
+  color: #176b43;
+}
+
+.sign-word-pending {
+  border-color: #d9a441;
+  background: #fff8e8;
+  color: #805b16;
+}
+
+.sign-word-punctuation {
+  opacity: 0.65;
+}

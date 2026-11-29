@@ -1,0 +1,7 @@
+mediapipe>=0.10.14,<0.11
+opencv-python>=4.9
+numpy>=1.26
+pandas>=2.1
+scikit-learn>=1.4
+Pillow>=10.2
+tqdm>=4.66

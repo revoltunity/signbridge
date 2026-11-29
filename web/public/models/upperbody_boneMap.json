@@ -1,0 +1,1169 @@
+{
+ "version": 1,
+ "units": "meter",
+ "pose": "T-pose",
+ "front": "+Z",
+ "characterLeft": "+X",
+ "boneAxis": "local +Y = head->tail",
+ "note": "MediaPipe pose \"left\" = karakter kiri = bone *_L (sisi +X).",
+ "bones": [
+  {
+   "name": "root",
+   "parent": null,
+   "deform": false,
+   "role": "root (kontrol, tanpa mesh)",
+   "mediapipe": "",
+   "head": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tail": [
+    0.0,
+    0.98,
+    0.0
+   ]
+  },
+  {
+   "name": "hips",
+   "parent": "root",
+   "deform": true,
+   "role": "panggul",
+   "mediapipe": "pose:23,24 (titik tengah pinggul)",
+   "head": [
+    0.0,
+    0.98,
+    0.0
+   ],
+   "tail": [
+    0.0,
+    1.05,
+    0.0
+   ]
+  },
+  {
+   "name": "spine",
+   "parent": "hips",
+   "deform": true,
+   "role": "tulang belakang bawah",
+   "mediapipe": "",
+   "head": [
+    0.0,
+    1.05,
+    0.0
+   ],
+   "tail": [
+    0.0,
+    1.22,
+    0.0
+   ]
+  },
+  {
+   "name": "chest",
+   "parent": "spine",
+   "deform": true,
+   "role": "dada / torso atas",
+   "mediapipe": "pose:11,12 (garis bahu)",
+   "head": [
+    0.0,
+    1.22,
+    0.0
+   ],
+   "tail": [
+    0.0,
+    1.46,
+    0.0
+   ]
+  },
+  {
+   "name": "neck",
+   "parent": "chest",
+   "deform": true,
+   "role": "leher",
+   "mediapipe": "",
+   "head": [
+    0.0,
+    1.46,
+    0.0
+   ],
+   "tail": [
+    0.0,
+    1.54,
+    0.0
+   ]
+  },
+  {
+   "name": "head",
+   "parent": "neck",
+   "deform": true,
+   "role": "kepala",
+   "mediapipe": "pose:0,7,8 (hidung, telinga)",
+   "head": [
+    0.0,
+    1.54,
+    0.0
+   ],
+   "tail": [
+    0.0,
+    1.76,
+    0.0
+   ]
+  },
+  {
+   "name": "head_end",
+   "parent": "head",
+   "deform": false,
+   "role": "penanda ujung kepala",
+   "mediapipe": "",
+   "head": [
+    0.0,
+    1.76,
+    0.0
+   ],
+   "tail": [
+    0.0,
+    1.8,
+    0.0
+   ]
+  },
+  {
+   "name": "clavicle_L",
+   "parent": "chest",
+   "deform": true,
+   "role": "tulang selangka / bahu",
+   "mediapipe": "",
+   "head": [
+    0.025,
+    1.425,
+    0.0
+   ],
+   "tail": [
+    0.19,
+    1.445,
+    0.0
+   ]
+  },
+  {
+   "name": "upper_arm_L",
+   "parent": "clavicle_L",
+   "deform": true,
+   "role": "lengan atas",
+   "mediapipe": "pose:11 (shoulder)",
+   "head": [
+    0.19,
+    1.445,
+    0.0
+   ],
+   "tail": [
+    0.49,
+    1.445,
+    0.0
+   ]
+  },
+  {
+   "name": "forearm_L",
+   "parent": "upper_arm_L",
+   "deform": true,
+   "role": "lengan bawah",
+   "mediapipe": "pose:13 (elbow)",
+   "head": [
+    0.49,
+    1.445,
+    0.0
+   ],
+   "tail": [
+    0.75,
+    1.445,
+    0.0
+   ]
+  },
+  {
+   "name": "hand_L",
+   "parent": "forearm_L",
+   "deform": true,
+   "role": "telapak tangan (orientasi tangan)",
+   "mediapipe": "pose:15 (wrist) + hand:0",
+   "head": [
+    0.75,
+    1.445,
+    0.0
+   ],
+   "tail": [
+    0.845,
+    1.445,
+    0.0
+   ]
+  },
+  {
+   "name": "thumb_1_L",
+   "parent": "hand_L",
+   "deform": true,
+   "role": "metacarpal ibu jari",
+   "mediapipe": "hand:1",
+   "head": [
+    0.77,
+    1.441,
+    0.024
+   ],
+   "tail": [
+    0.79726,
+    1.4389,
+    0.05588
+   ]
+  },
+  {
+   "name": "thumb_2_L",
+   "parent": "thumb_1_L",
+   "deform": true,
+   "role": "proximal ibu jari",
+   "mediapipe": "hand:2",
+   "head": [
+    0.79726,
+    1.4389,
+    0.05588
+   ],
+   "tail": [
+    0.81869,
+    1.43725,
+    0.08093
+   ]
+  },
+  {
+   "name": "thumb_3_L",
+   "parent": "thumb_2_L",
+   "deform": true,
+   "role": "distal ibu jari",
+   "mediapipe": "hand:3",
+   "head": [
+    0.81869,
+    1.43725,
+    0.08093
+   ],
+   "tail": [
+    0.83621,
+    1.43591,
+    0.10142
+   ]
+  },
+  {
+   "name": "thumb_end_L",
+   "parent": "thumb_3_L",
+   "deform": false,
+   "role": "ujung ibu jari",
+   "mediapipe": "hand:4",
+   "head": [
+    0.83621,
+    1.43591,
+    0.10142
+   ],
+   "tail": [
+    0.8505,
+    1.43481,
+    0.11812
+   ]
+  },
+  {
+   "name": "index_1_L",
+   "parent": "hand_L",
+   "deform": true,
+   "role": "proximal index",
+   "mediapipe": "hand:5",
+   "head": [
+    0.842,
+    1.445,
+    0.03
+   ],
+   "tail": [
+    0.882,
+    1.445,
+    0.03
+   ]
+  },
+  {
+   "name": "index_2_L",
+   "parent": "index_1_L",
+   "deform": true,
+   "role": "middle index",
+   "mediapipe": "hand:6",
+   "head": [
+    0.882,
+    1.445,
+    0.03
+   ],
+   "tail": [
+    0.905,
+    1.445,
+    0.03
+   ]
+  },
+  {
+   "name": "index_3_L",
+   "parent": "index_2_L",
+   "deform": true,
+   "role": "distal index",
+   "mediapipe": "hand:7",
+   "head": [
+    0.905,
+    1.445,
+    0.03
+   ],
+   "tail": [
+    0.924,
+    1.445,
+    0.03
+   ]
+  },
+  {
+   "name": "index_end_L",
+   "parent": "index_3_L",
+   "deform": false,
+   "role": "ujung index",
+   "mediapipe": "hand:8",
+   "head": [
+    0.924,
+    1.445,
+    0.03
+   ],
+   "tail": [
+    0.94,
+    1.445,
+    0.03
+   ]
+  },
+  {
+   "name": "middle_1_L",
+   "parent": "hand_L",
+   "deform": true,
+   "role": "proximal middle",
+   "mediapipe": "hand:9",
+   "head": [
+    0.845,
+    1.445,
+    0.01
+   ],
+   "tail": [
+    0.889,
+    1.445,
+    0.01
+   ]
+  },
+  {
+   "name": "middle_2_L",
+   "parent": "middle_1_L",
+   "deform": true,
+   "role": "middle middle",
+   "mediapipe": "hand:10",
+   "head": [
+    0.889,
+    1.445,
+    0.01
+   ],
+   "tail": [
+    0.916,
+    1.445,
+    0.01
+   ]
+  },
+  {
+   "name": "middle_3_L",
+   "parent": "middle_2_L",
+   "deform": true,
+   "role": "distal middle",
+   "mediapipe": "hand:11",
+   "head": [
+    0.916,
+    1.445,
+    0.01
+   ],
+   "tail": [
+    0.937,
+    1.445,
+    0.01
+   ]
+  },
+  {
+   "name": "middle_end_L",
+   "parent": "middle_3_L",
+   "deform": false,
+   "role": "ujung middle",
+   "mediapipe": "hand:12",
+   "head": [
+    0.937,
+    1.445,
+    0.01
+   ],
+   "tail": [
+    0.953,
+    1.445,
+    0.01
+   ]
+  },
+  {
+   "name": "ring_1_L",
+   "parent": "hand_L",
+   "deform": true,
+   "role": "proximal ring",
+   "mediapipe": "hand:13",
+   "head": [
+    0.84,
+    1.445,
+    -0.01
+   ],
+   "tail": [
+    0.88,
+    1.445,
+    -0.01
+   ]
+  },
+  {
+   "name": "ring_2_L",
+   "parent": "ring_1_L",
+   "deform": true,
+   "role": "middle ring",
+   "mediapipe": "hand:14",
+   "head": [
+    0.88,
+    1.445,
+    -0.01
+   ],
+   "tail": [
+    0.905,
+    1.445,
+    -0.01
+   ]
+  },
+  {
+   "name": "ring_3_L",
+   "parent": "ring_2_L",
+   "deform": true,
+   "role": "distal ring",
+   "mediapipe": "hand:15",
+   "head": [
+    0.905,
+    1.445,
+    -0.01
+   ],
+   "tail": [
+    0.925,
+    1.445,
+    -0.01
+   ]
+  },
+  {
+   "name": "ring_end_L",
+   "parent": "ring_3_L",
+   "deform": false,
+   "role": "ujung ring",
+   "mediapipe": "hand:16",
+   "head": [
+    0.925,
+    1.445,
+    -0.01
+   ],
+   "tail": [
+    0.94,
+    1.445,
+    -0.01
+   ]
+  },
+  {
+   "name": "pinky_1_L",
+   "parent": "hand_L",
+   "deform": true,
+   "role": "proximal pinky",
+   "mediapipe": "hand:17",
+   "head": [
+    0.831,
+    1.445,
+    -0.029
+   ],
+   "tail": [
+    0.863,
+    1.445,
+    -0.029
+   ]
+  },
+  {
+   "name": "pinky_2_L",
+   "parent": "pinky_1_L",
+   "deform": true,
+   "role": "middle pinky",
+   "mediapipe": "hand:18",
+   "head": [
+    0.863,
+    1.445,
+    -0.029
+   ],
+   "tail": [
+    0.881,
+    1.445,
+    -0.029
+   ]
+  },
+  {
+   "name": "pinky_3_L",
+   "parent": "pinky_2_L",
+   "deform": true,
+   "role": "distal pinky",
+   "mediapipe": "hand:19",
+   "head": [
+    0.881,
+    1.445,
+    -0.029
+   ],
+   "tail": [
+    0.898,
+    1.445,
+    -0.029
+   ]
+  },
+  {
+   "name": "pinky_end_L",
+   "parent": "pinky_3_L",
+   "deform": false,
+   "role": "ujung pinky",
+   "mediapipe": "hand:20",
+   "head": [
+    0.898,
+    1.445,
+    -0.029
+   ],
+   "tail": [
+    0.911,
+    1.445,
+    -0.029
+   ]
+  },
+  {
+   "name": "clavicle_R",
+   "parent": "chest",
+   "deform": true,
+   "role": "tulang selangka / bahu",
+   "mediapipe": "",
+   "head": [
+    -0.025,
+    1.425,
+    0.0
+   ],
+   "tail": [
+    -0.19,
+    1.445,
+    0.0
+   ]
+  },
+  {
+   "name": "upper_arm_R",
+   "parent": "clavicle_R",
+   "deform": true,
+   "role": "lengan atas",
+   "mediapipe": "pose:12 (shoulder)",
+   "head": [
+    -0.19,
+    1.445,
+    0.0
+   ],
+   "tail": [
+    -0.49,
+    1.445,
+    0.0
+   ]
+  },
+  {
+   "name": "forearm_R",
+   "parent": "upper_arm_R",
+   "deform": true,
+   "role": "lengan bawah",
+   "mediapipe": "pose:14 (elbow)",
+   "head": [
+    -0.49,
+    1.445,
+    0.0
+   ],
+   "tail": [
+    -0.75,
+    1.445,
+    0.0
+   ]
+  },
+  {
+   "name": "hand_R",
+   "parent": "forearm_R",
+   "deform": true,
+   "role": "telapak tangan (orientasi tangan)",
+   "mediapipe": "pose:16 (wrist) + hand:0",
+   "head": [
+    -0.75,
+    1.445,
+    0.0
+   ],
+   "tail": [
+    -0.845,
+    1.445,
+    0.0
+   ]
+  },
+  {
+   "name": "thumb_1_R",
+   "parent": "hand_R",
+   "deform": true,
+   "role": "metacarpal ibu jari",
+   "mediapipe": "hand:1",
+   "head": [
+    -0.77,
+    1.441,
+    0.024
+   ],
+   "tail": [
+    -0.79726,
+    1.4389,
+    0.05588
+   ]
+  },
+  {
+   "name": "thumb_2_R",
+   "parent": "thumb_1_R",
+   "deform": true,
+   "role": "proximal ibu jari",
+   "mediapipe": "hand:2",
+   "head": [
+    -0.79726,
+    1.4389,
+    0.05588
+   ],
+   "tail": [
+    -0.81869,
+    1.43725,
+    0.08093
+   ]
+  },
+  {
+   "name": "thumb_3_R",
+   "parent": "thumb_2_R",
+   "deform": true,
+   "role": "distal ibu jari",
+   "mediapipe": "hand:3",
+   "head": [
+    -0.81869,
+    1.43725,
+    0.08093
+   ],
+   "tail": [
+    -0.83621,
+    1.43591,
+    0.10142
+   ]
+  },
+  {
+   "name": "thumb_end_R",
+   "parent": "thumb_3_R",
+   "deform": false,
+   "role": "ujung ibu jari",
+   "mediapipe": "hand:4",
+   "head": [
+    -0.83621,
+    1.43591,
+    0.10142
+   ],
+   "tail": [
+    -0.8505,
+    1.43481,
+    0.11812
+   ]
+  },
+  {
+   "name": "index_1_R",
+   "parent": "hand_R",
+   "deform": true,
+   "role": "proximal index",
+   "mediapipe": "hand:5",
+   "head": [
+    -0.842,
+    1.445,
+    0.03
+   ],
+   "tail": [
+    -0.882,
+    1.445,
+    0.03
+   ]
+  },
+  {
+   "name": "index_2_R",
+   "parent": "index_1_R",
+   "deform": true,
+   "role": "middle index",
+   "mediapipe": "hand:6",
+   "head": [
+    -0.882,
+    1.445,
+    0.03
+   ],
+   "tail": [
+    -0.905,
+    1.445,
+    0.03
+   ]
+  },
+  {
+   "name": "index_3_R",
+   "parent": "index_2_R",
+   "deform": true,
+   "role": "distal index",
+   "mediapipe": "hand:7",
+   "head": [
+    -0.905,
+    1.445,
+    0.03
+   ],
+   "tail": [
+    -0.924,
+    1.445,
+    0.03
+   ]
+  },
+  {
+   "name": "index_end_R",
+   "parent": "index_3_R",
+   "deform": false,
+   "role": "ujung index",
+   "mediapipe": "hand:8",
+   "head": [
+    -0.924,
+    1.445,
+    0.03
+   ],
+   "tail": [
+    -0.94,
+    1.445,
+    0.03
+   ]
+  },
+  {
+   "name": "middle_1_R",
+   "parent": "hand_R",
+   "deform": true,
+   "role": "proximal middle",
+   "mediapipe": "hand:9",
+   "head": [
+    -0.845,
+    1.445,
+    0.01
+   ],
+   "tail": [
+    -0.889,
+    1.445,
+    0.01
+   ]
+  },
+  {
+   "name": "middle_2_R",
+   "parent": "middle_1_R",
+   "deform": true,
+   "role": "middle middle",
+   "mediapipe": "hand:10",
+   "head": [
+    -0.889,
+    1.445,
+    0.01
+   ],
+   "tail": [
+    -0.916,
+    1.445,
+    0.01
+   ]
+  },
+  {
+   "name": "middle_3_R",
+   "parent": "middle_2_R",
+   "deform": true,
+   "role": "distal middle",
+   "mediapipe": "hand:11",
+   "head": [
+    -0.916,
+    1.445,
+    0.01
+   ],
+   "tail": [
+    -0.937,
+    1.445,
+    0.01
+   ]
+  },
+  {
+   "name": "middle_end_R",
+   "parent": "middle_3_R",
+   "deform": false,
+   "role": "ujung middle",
+   "mediapipe": "hand:12",
+   "head": [
+    -0.937,
+    1.445,
+    0.01
+   ],
+   "tail": [
+    -0.953,
+    1.445,
+    0.01
+   ]
+  },
+  {
+   "name": "ring_1_R",
+   "parent": "hand_R",
+   "deform": true,
+   "role": "proximal ring",
+   "mediapipe": "hand:13",
+   "head": [
+    -0.84,
+    1.445,
+    -0.01
+   ],
+   "tail": [
+    -0.88,
+    1.445,
+    -0.01
+   ]
+  },
+  {
+   "name": "ring_2_R",
+   "parent": "ring_1_R",
+   "deform": true,
+   "role": "middle ring",
+   "mediapipe": "hand:14",
+   "head": [
+    -0.88,
+    1.445,
+    -0.01
+   ],
+   "tail": [
+    -0.905,
+    1.445,
+    -0.01
+   ]
+  },
+  {
+   "name": "ring_3_R",
+   "parent": "ring_2_R",
+   "deform": true,
+   "role": "distal ring",
+   "mediapipe": "hand:15",
+   "head": [
+    -0.905,
+    1.445,
+    -0.01
+   ],
+   "tail": [
+    -0.925,
+    1.445,
+    -0.01
+   ]
+  },
+  {
+   "name": "ring_end_R",
+   "parent": "ring_3_R",
+   "deform": false,
+   "role": "ujung ring",
+   "mediapipe": "hand:16",
+   "head": [
+    -0.925,
+    1.445,
+    -0.01
+   ],
+   "tail": [
+    -0.94,
+    1.445,
+    -0.01
+   ]
+  },
+  {
+   "name": "pinky_1_R",
+   "parent": "hand_R",
+   "deform": true,
+   "role": "proximal pinky",
+   "mediapipe": "hand:17",
+   "head": [
+    -0.831,
+    1.445,
+    -0.029
+   ],
+   "tail": [
+    -0.863,
+    1.445,
+    -0.029
+   ]
+  },
+  {
+   "name": "pinky_2_R",
+   "parent": "pinky_1_R",
+   "deform": true,
+   "role": "middle pinky",
+   "mediapipe": "hand:18",
+   "head": [
+    -0.863,
+    1.445,
+    -0.029
+   ],
+   "tail": [
+    -0.881,
+    1.445,
+    -0.029
+   ]
+  },
+  {
+   "name": "pinky_3_R",
+   "parent": "pinky_2_R",
+   "deform": true,
+   "role": "distal pinky",
+   "mediapipe": "hand:19",
+   "head": [
+    -0.881,
+    1.445,
+    -0.029
+   ],
+   "tail": [
+    -0.898,
+    1.445,
+    -0.029
+   ]
+  },
+  {
+   "name": "pinky_end_R",
+   "parent": "pinky_3_R",
+   "deform": false,
+   "role": "ujung pinky",
+   "mediapipe": "hand:20",
+   "head": [
+    -0.898,
+    1.445,
+    -0.029
+   ],
+   "tail": [
+    -0.911,
+    1.445,
+    -0.029
+   ]
+  }
+ ],
+ "chains": {
+  "arm_L": {
+   "source": "pose",
+   "segments": [
+    {
+     "bone": "upper_arm_L",
+     "from": 11,
+     "to": 13
+    },
+    {
+     "bone": "forearm_L",
+     "from": 13,
+     "to": 15
+    }
+   ],
+   "note": "Pose: arah shoulder->elbow dan elbow->wrist. clavicle mengikuti garis bahu (11-12) secara halus."
+  },
+  "hand_L": {
+   "source": "hand",
+   "handedness": "Left",
+   "segments": [
+    {
+     "bone": "hand_L",
+     "from": 0,
+     "to": 9,
+     "orientation": "palm basis: wrist(0), index MCP(5), middle MCP(9), pinky MCP(17)"
+    },
+    {
+     "bone": "thumb_1_L",
+     "from": 1,
+     "to": 2
+    },
+    {
+     "bone": "thumb_2_L",
+     "from": 2,
+     "to": 3
+    },
+    {
+     "bone": "thumb_3_L",
+     "from": 3,
+     "to": 4
+    },
+    {
+     "bone": "index_1_L",
+     "from": 5,
+     "to": 6
+    },
+    {
+     "bone": "index_2_L",
+     "from": 6,
+     "to": 7
+    },
+    {
+     "bone": "index_3_L",
+     "from": 7,
+     "to": 8
+    },
+    {
+     "bone": "middle_1_L",
+     "from": 9,
+     "to": 10
+    },
+    {
+     "bone": "middle_2_L",
+     "from": 10,
+     "to": 11
+    },
+    {
+     "bone": "middle_3_L",
+     "from": 11,
+     "to": 12
+    },
+    {
+     "bone": "ring_1_L",
+     "from": 13,
+     "to": 14
+    },
+    {
+     "bone": "ring_2_L",
+     "from": 14,
+     "to": 15
+    },
+    {
+     "bone": "ring_3_L",
+     "from": 15,
+     "to": 16
+    },
+    {
+     "bone": "pinky_1_L",
+     "from": 17,
+     "to": 18
+    },
+    {
+     "bone": "pinky_2_L",
+     "from": 18,
+     "to": 19
+    },
+    {
+     "bone": "pinky_3_L",
+     "from": 19,
+     "to": 20
+    }
+   ]
+  },
+  "arm_R": {
+   "source": "pose",
+   "segments": [
+    {
+     "bone": "upper_arm_R",
+     "from": 12,
+     "to": 14
+    },
+    {
+     "bone": "forearm_R",
+     "from": 14,
+     "to": 16
+    }
+   ],
+   "note": "Pose: arah shoulder->elbow dan elbow->wrist. clavicle mengikuti garis bahu (11-12) secara halus."
+  },
+  "hand_R": {
+   "source": "hand",
+   "handedness": "Right",
+   "segments": [
+    {
+     "bone": "hand_R",
+     "from": 0,
+     "to": 9,
+     "orientation": "palm basis: wrist(0), index MCP(5), middle MCP(9), pinky MCP(17)"
+    },
+    {
+     "bone": "thumb_1_R",
+     "from": 1,
+     "to": 2
+    },
+    {
+     "bone": "thumb_2_R",
+     "from": 2,
+     "to": 3
+    },
+    {
+     "bone": "thumb_3_R",
+     "from": 3,
+     "to": 4
+    },
+    {
+     "bone": "index_1_R",
+     "from": 5,
+     "to": 6
+    },
+    {
+     "bone": "index_2_R",
+     "from": 6,
+     "to": 7
+    },
+    {
+     "bone": "index_3_R",
+     "from": 7,
+     "to": 8
+    },
+    {
+     "bone": "middle_1_R",
+     "from": 9,
+     "to": 10
+    },
+    {
+     "bone": "middle_2_R",
+     "from": 10,
+     "to": 11
+    },
+    {
+     "bone": "middle_3_R",
+     "from": 11,
+     "to": 12
+    },
+    {
+     "bone": "ring_1_R",
+     "from": 13,
+     "to": 14
+    },
+    {
+     "bone": "ring_2_R",
+     "from": 14,
+     "to": 15
+    },
+    {
+     "bone": "ring_3_R",
+     "from": 15,
+     "to": 16
+    },
+    {
+     "bone": "pinky_1_R",
+     "from": 17,
+     "to": 18
+    },
+    {
+     "bone": "pinky_2_R",
+     "from": 18,
+     "to": 19
+    },
+    {
+     "bone": "pinky_3_R",
+     "from": 19,
+     "to": 20
+    }
+   ]
+  },
+  "torso": {
+   "source": "pose",
+   "segments": [
+    {
+     "bone": "chest",
+     "from": "mid(23,24)",
+     "to": "mid(11,12)"
+    },
+    {
+     "bone": "head",
+     "from": "mid(11,12)",
+     "to": "mid(7,8)"
+    }
+   ]
+  }
+ }
+}

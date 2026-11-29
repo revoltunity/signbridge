@@ -25,8 +25,8 @@ def main():
     a = ap.parse_args()
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
     with np.load(a.npz, allow_pickle=False) as z:
-        if "ver" not in z.files or int(z["ver"]) != 3:
-            raise SystemExit("landmarks.npz bukan format v3. Jalankan ulang extract.py versi terbaru.")
+        if "ver" not in z.files or int(z["ver"]) != 4:
+            raise SystemExit("landmarks.npz bukan format v4. Jalankan ulang extract.py versi terbaru.")
         L, n, cls, grp = z["L"], z["n"], z["cls"], z["grp"]
         classes = [str(x) for x in z["class_names"]]
     if not len(cls):

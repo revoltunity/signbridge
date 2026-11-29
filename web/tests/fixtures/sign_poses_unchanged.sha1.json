@@ -1,0 +1,28 @@
+{
+ "note": "sha1 dari JSON.stringify(hands) versi sebelum perbaikan jalan/siapa; kata lain tidak boleh berubah",
+ "words": {
+  "apa": "f19658800451292a396e9e7c2adff198b1151de7",
+  "ayo": "8776c5e30a64f2f72063b2c3098b415642e281a9",
+  "di": "737ed83c8fcdb22071919e03dd3bd979a33fc2d6",
+  "hati": "55d77ef16b011b85669d464a7146788af707781a",
+  "kamu": "f725d9ccb1883dafe97197167d9daf3432f33d32",
+  "kapan": "8e71ed3c9e8c598f9664b525bd2f1f6e3bd6e895",
+  "kasih": "5ad0289c75d9c645596ff9aab6cbfdf745889603",
+  "kita": "f4eca1014e3fb764d6716b96b8b767a24e69b416",
+  "makan": "59126a076ea309d66776157d96ae5c171dc526ec",
+  "mana": "efd9da298aac9439179f467b156921c13229b2d7",
+  "mari": "288bc607a6c34573c102479a454eeb1a4fccfdf5",
+  "mau": "0d43efe945715a9e6302b9291f937ca9ec650066",
+  "nama": "7a0bc53c601e755feb394c0aa5b730cabb1173f7",
+  "pagi": "eaab0a5a5b466737c548e89ae6c61687d6d790ee",
+  "pulang": "d720eba4c3f7ae03bc442ccf7bde6513fdabcfca",
+  "rumah": "6226656808c686b4ca79589f9bfd3432b92f7f69",
+  "saya": "c834a841b15e7344da2e21991438addd323ef6dd",
+  "sedang": "65ecdd31dd54e864797ae75045518270ad672d47",
+  "selamat": "26f12583c19324f9ac8086d24a1d279309dc232e",
+  "siang": "68b6547cda1d1d81e5e086015bdb686b29f6cc87",
+  "sore": "a333592823014ce860881853416bd0ed9951558d",
+  "terima": "18b91ed56a8ccae25f601a5089f12e85bd9f8070",
+  "tolong": "e4e73f3a86441a23e18a74cae95cca132e08811c"
+ }
+}
