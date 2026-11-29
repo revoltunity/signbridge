@@ -2,7 +2,7 @@ import { translateTextToSigns, VERIFIED_SIGNS } from './lib/signText';
 import Hand3D from './components/Hand3D';
 import { createSignPlayer, parsePoses } from './lib/signPlayback';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Camera, Info, List, Mic, MicOff, Volume2, X } from 'lucide-react';
+import { Camera, Info, List, Mic, Volume2, X } from 'lucide-react';
 import { isSupabaseConfigured } from './lib/supabase';
 import { createSpeechRecognition, speakIndonesian } from './lib/speech';
 import { initializeHandExtractor, extractHands, closeHandExtractor } from './lib/recognition/handExtractor';
@@ -12,35 +12,6 @@ import { SENSITIVITY_PRESETS } from './lib/recognition/config';
 
 // Hanya kata yang sudah diverifikasi pengguna terhadap SIBI web Kementerian.
 const REGISTERED_WORDS = Object.keys(VERIFIED_SIGNS);
-
-function Scribble({ className = '' }) {
-  return (
-    <svg className={`scribble ${className}`} viewBox="0 0 200 12" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-      <path d="M2 7 C30 2 55 10 90 6 C125 2 160 9 198 4" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-    </svg>
-  );
-}
-
-function HandDrawing({ className = '' }) {
-  return (
-    <svg className={`hand-drawing ${className}`} viewBox="0 0 240 270" aria-hidden="true" focusable="false">
-      <g fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M93 150 C91 120 88 84 90 58 C91 44 109 42 111 57 C113 82 114 112 115 140" />
-        <path d="M117 138 C116 104 115 64 118 36 C120 20 140 20 142 36 C145 68 144 104 144 140" />
-        <path d="M146 142 C148 114 150 82 154 58 C157 43 175 46 174 62 C173 90 171 120 171 154" />
-        <path d="M173 160 C180 136 186 118 193 102 C199 89 214 96 210 110 C204 132 197 160 192 184" />
-        <path d="M88 196 C74 180 56 160 44 142 C34 127 46 112 58 122 C70 134 84 152 96 166" />
-        <path d="M89 200 C92 224 96 244 99 262" />
-        <path d="M192 184 C188 214 180 240 176 262" />
-      </g>
-      <g fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" opacity=".5">
-        <path d="M104 150 C121 160 150 160 172 150" />
-        <path d="M100 184 C124 196 160 196 186 182" />
-      </g>
-      <path className="hand-ground" d="M30 262 C70 254 110 266 150 258 C180 252 205 262 224 256" fill="none" strokeWidth="4" strokeLinecap="round" />
-    </svg>
-  );
-}
 
 const HAND_LINKS = [
   [0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],
@@ -60,7 +31,7 @@ function drawHands(canvas, video, hands) {
   const outline = Math.max(1.5, width / 700);
 
   hands.forEach(hand => {
-    [['#ffffff', outline], ['#D9482B', 0]].forEach(([color, extra]) => {
+    [['#ffffff', outline], ['#2FA597', 0]].forEach(([color, extra]) => {
       ctx.fillStyle = color;
       ctx.strokeStyle = color;
       ctx.lineWidth = baseLine + extra * 2;
@@ -86,6 +57,19 @@ const PHASE_TEXT = {
   release: 'Isyarat terlalu panjang. Turunkan tangan sebelum isyarat berikutnya.',
   classifying: 'Mengenali isyarat…'
 };
+
+const AUTO_SPEAK_KEY = 'signbridge.autoSpeak';
+
+function readAutoSpeak() {
+  try {
+    const v = window.localStorage.getItem(AUTO_SPEAK_KEY);
+    return v === null ? true : v === '1';
+  } catch { return true; }
+}
+
+function writeAutoSpeak(value) {
+  try { window.localStorage.setItem(AUTO_SPEAK_KEY, value ? '1' : '0'); } catch { /* penyimpanan tidak tersedia */ }
+}
 
 export default function App() {
   const [handCount, setHandCount] = useState(0);
@@ -124,8 +108,9 @@ export default function App() {
   const player = useMemo(() => createSignPlayer(), []);
   const [signCaption, setSignCaption] = useState('');
   const [posesReady, setPosesReady] = useState(false);
-  const autoSpeakRef = useRef(true);
-  const [autoSpeak, setAutoSpeak] = useState(true);
+  const [autoSpeak, setAutoSpeak] = useState(readAutoSpeak);
+  const autoSpeakRef = useRef(autoSpeak);
+  const [signProgress, setSignProgress] = useState(-1);
 
   const output = confirmed.join(' ');
   const recognizerReady = detectorState === 'ready' && modelState === 'ready';
@@ -144,11 +129,14 @@ export default function App() {
       parsePoses(json).forEach((v, k) => player.poses.set(k, v));
       setPosesReady(true);
     }).catch(() => setStatus('Data pose isyarat (sign_poses.json) gagal dimuat.'));
-    const off = player.subscribe(({ word, index, total }) => setSignCaption(word ? `${index + 1}/${total} · ${word.toUpperCase()}` : ''));
+    const off = player.subscribe(({ word, index, total }) => {
+      setSignCaption(word ? `${index + 1} / ${total} · ${word.toUpperCase()}` : '');
+      setSignProgress(word ? index : -1);
+    });
     return () => { active = false; off(); player.stop(); };
   }, [player]);
 
-  useEffect(() => { autoSpeakRef.current = autoSpeak; if (!autoSpeak) window.speechSynthesis?.cancel(); }, [autoSpeak]);
+  useEffect(() => { autoSpeakRef.current = autoSpeak; writeAutoSpeak(autoSpeak); if (!autoSpeak) window.speechSynthesis?.cancel(); }, [autoSpeak]);
 
   // Teks Teman Dengar otomatis dimainkan setelah jeda singkat agar tidak memulai ulang pada setiap ketikan.
   useEffect(() => {
@@ -320,13 +308,17 @@ export default function App() {
       setInput(transcript);
       setSignResult(null);
     };
-    recognition.onerror = () => {
+    recognition.onerror = event => {
       setListening(false);
-      setStatus('Mikrofon tidak dapat digunakan. Periksa izin browser.');
+      setStatus(event?.error === 'not-allowed' || event?.error === 'service-not-allowed'
+        ? 'Izin mikrofon ditolak. Izinkan akses mikrofon di browser.'
+        : event?.error === 'no-speech'
+          ? 'Suara tidak terdengar. Coba bicara lagi.'
+          : 'Mikrofon tidak dapat digunakan. Periksa izin browser.');
     };
     recognition.onend = () => {
       setListening(false);
-      setStatus('Input suara selesai');
+      setStatus(prev => (prev === 'Mendengarkan suara…' ? 'Input suara selesai' : prev));
     };
     recognition.start();
   };
@@ -401,202 +393,212 @@ export default function App() {
     if (!speakIndonesian(output)) setStatus('Fitur suara tidak tersedia di browser ini.');
   };
 
-  const cameraState = cameraError ? 'Bermasalah' : cameraOn ? 'Menyala' : 'Mati';
-  const stateText = (s, note) => ({
-    off: 'Belum dimuat',
-    loading: 'Sedang dimuat',
-    ready: note ? `Siap · ${note}` : 'Siap',
-    error: `Gagal${note ? ` (${note})` : ''}`
-  }[s]);
-  const dot = ok => ok === true ? 'dot dot-ok' : ok === 'wait' ? 'dot dot-wait' : 'dot dot-off';
-  const dotFor = s => s === 'ready' ? true : s === 'loading' ? 'wait' : false;
   const phaseText = phase === 'recording'
     ? `${PHASE_TEXT.recording} (${recordedSec.toFixed(1)} dtk)`
     : PHASE_TEXT[phase];
 
+  const wordChips = (signResult?.words || []).filter(w => w.status !== 'punctuation');
+  const playableWords = (signResult?.words || []).filter(w => w.status === 'available');
+
   return (
-    <main className="app-shell">
-      <header className="masthead">
-        <h1 className="wordmark">signbridge<Scribble /></h1>
-        <div className="masthead-actions">
-          <div className="words-cta">
-            <button type="button" className="btn btn-primary" onClick={() => setWordsOpen(true)}><List size={20} aria-hidden="true" /> Lihat kata yang tersedia</button>
-            <span className="words-cta-hint">Daftar {REGISTERED_WORDS.length} kata SIBI yang bisa diperagakan avatar.</span>
-          </div>
-          <button type="button" className="btn btn-ghost" onClick={() => setAboutOpen(true)}><Info size={20} aria-hidden="true" /> Tentang web ini</button>
+    <main className="sb-page">
+      <header className="sb-header">
+        <h1 className="sb-logo"><span className="sb-logo__mark" aria-hidden="true" />SignBridge</h1>
+        <div className="sb-tabs" role="tablist" aria-label="Arah terjemahan">
+          <button type="button" role="tab" id="tab-text" aria-controls="panel-text" aria-selected={mode === 'text'} tabIndex={mode === 'text' ? 0 : -1} className="sb-tab" onClick={() => setMode('text')}>Indonesia → SIBI</button>
+          <button type="button" role="tab" id="tab-camera" aria-controls="panel-camera" aria-selected={mode === 'camera'} tabIndex={mode === 'camera' ? 0 : -1} className="sb-tab" onClick={() => setMode('camera')}>SIBI → Indonesia</button>
+        </div>
+        <div className="sb-header__actions">
+          <button type="button" className="sb-btn sb-btn--secondary sb-btn--compact" onClick={() => setWordsOpen(true)} title={`Daftar ${REGISTERED_WORDS.length} kata SIBI yang bisa diperagakan avatar`}><List size={18} aria-hidden="true" /> Kata tersedia</button>
+          <button type="button" className="sb-btn sb-btn--secondary sb-btn--compact" onClick={() => setAboutOpen(true)}><Info size={18} aria-hidden="true" /> Tentang</button>
         </div>
       </header>
 
-      <div className="side-switch" role="group" aria-label="Pilih sisi percakapan">
-        <button type="button" className="switch-btn" aria-pressed={mode === 'text'} onClick={() => setMode('text')}>Teman dengar</button>
-        <button type="button" className="switch-btn" aria-pressed={mode === 'camera'} onClick={() => setMode('camera')}>Teman Tuli</button>
-      </div>
-
-      <div className="talk" data-side={mode}>
-        <section className="side side-hearing" aria-labelledby="hearing-title">
-          <div className="side-head">
-            <h2 id="hearing-title">Teman dengar</h2>
-            <Scribble />
-            <p>Ketik atau bicara.</p>
+      {/* ===== Indonesia → SIBI ===== */}
+      <div className="sb-grid" role="tabpanel" id="panel-text" aria-labelledby="tab-text" hidden={mode !== 'text'}>
+        <section className="sb-card" aria-labelledby="hearing-title">
+          <div>
+            <h2 className="sb-title" id="hearing-title">Teman dengar</h2>
+            <p className="sb-note">Ketik atau bicara, lalu lihat peragaan isyaratnya.</p>
           </div>
 
-          <div className="sheet">
-            <label className="sr-only" htmlFor="source-text">Tulis kalimat dalam Bahasa Indonesia</label>
+          <div className="sb-field">
+            <label className="sb-label" htmlFor="source-text">Teks</label>
             <textarea
               id="source-text"
+              className="sb-input"
               value={input}
               onChange={e => setInput(e.target.value)}
               placeholder="Tulis sesuatu untuk temanmu…"
               rows={4}
             />
-            <div className="sheet-foot">
-              <span className="count">{input.length} karakter</span>
-              <div className="actions">
-                <button
-                  type="button"
-                  className={listening ? 'btn btn-ghost recording' : 'btn btn-ghost'}
-                  onClick={listening ? stopVoiceInput : startVoiceInput}
-                  aria-pressed={listening}
-                  aria-label={listening ? 'Hentikan mikrofon' : 'Mulai bicara lewat mikrofon'}
-                >
-                  {listening ? <MicOff size={20} aria-hidden="true" /> : <Mic size={20} aria-hidden="true" />}
-                  {listening ? 'Berhenti' : 'Bicara'}
-                </button>
-                <button type="button" className="btn btn-primary" onClick={translateText}>Terjemahkan</button>
-              </div>
+            <span className="sb-note">{input.length} karakter</span>
+          </div>
+
+          <div className={listening ? 'sb-voice-wrap is-listening' : 'sb-voice-wrap'}>
+            <button type="button" className="sb-voice" onClick={startVoiceInput} aria-label="Mulai bicara lewat mikrofon">
+              <Mic size={20} aria-hidden="true" /> Tekan untuk bicara
+            </button>
+            <div className="sb-listen" role="status" aria-live="polite">
+              <span className="sb-listen__text">Mendengarkan…</span>
+              <span className="sb-wave" aria-hidden="true"><i /><i /><i /><i /><i /><i /></span>
+              <button type="button" className="sb-stop" onClick={stopVoiceInput} aria-label="Hentikan mikrofon" />
             </div>
           </div>
 
-          {signResult && (
-            <div className="sign-result" aria-live="polite">
-              <h3>Hasil pencocokan kosakata SIBI</h3>
-              <div className="sign-result-summary">
-                <span>Tersedia: {signResult.availableCount}</span>
-                <span>Menunggu verifikasi: {signResult.pendingCount}</span>
-              </div>
-              <div className="sign-word-list">
-                {signResult.words.map(item => (
-                  <div
+          {wordChips.length > 0 && (
+            <div aria-live="polite">
+              <div className="sb-chips">
+                {wordChips.map(item => (
+                  <span
                     key={item.id}
-                    className={`sign-word ${item.status === 'available' ? 'sign-word-available' : item.status === 'pending' ? 'sign-word-pending' : 'sign-word-punctuation'}`}
-                  >
-                    <strong>{item.word}</strong>
-                    <small>
-                      {item.status === 'available'
-                        ? 'Kosakata terverifikasi'
-                        : item.status === 'pending'
-                          ? 'Belum tersedia / belum diverifikasi'
-                          : 'Tanda baca'}
-                    </small>
-                  </div>
+                    className={item.status === 'available' ? 'sb-chip' : 'sb-chip sb-chip--missing'}
+                    title={item.status === 'available' ? 'Kosakata terverifikasi' : 'Belum tersedia / belum diverifikasi'}
+                  >{item.word}</span>
                 ))}
               </div>
+              <p className="sb-note sb-note--gap">Tersedia: {signResult.availableCount} · Menunggu verifikasi: {signResult.pendingCount}</p>
             </div>
           )}
 
-          <div className="sign-note sign-note-3d" style={{ display: 'block' }}>
-            <Hand3D player={player} caption={signCaption} />
-            <div style={{ marginTop: 10 }}>
-              <h3>Model tangan 3D · kata ke isyarat</h3>
-              <div className="actions" style={{ marginTop: 8 }}>
-                <button type="button" className="btn btn-ghost" onClick={translateText} disabled={!input.trim()}>Putar ulang</button>
-                <button type="button" className="btn btn-ghost" onClick={() => player.stop()}>Berhenti</button>
-              </div>
-            </div>
-          </div>
+          <button type="button" className="sb-btn sb-btn--primary sb-btn--block" onClick={translateText}>Terjemahkan</button>
         </section>
 
-        <section className="side side-deaf" aria-labelledby="deaf-title">
-          <div className="side-head">
-            <h2 id="deaf-title">Teman Tuli</h2>
-            <Scribble />
-            <p>Tunjukkan isyarat ke kamera.</p>
+        <section className="sb-stage" aria-label="Peragaan isyarat">
+          <div className="sb-stage__top">
+            <span className="sb-pill">Teman Dengar</span>
+            <span className="sb-pill" role="status">{signCaption || 'Menunggu teks'}</span>
           </div>
-
-          <div className="camera-stage">
-            {cameraOn
-              ? <><video ref={videoRef} autoPlay muted playsInline aria-label="Pratinjau kamera" /><canvas ref={canvasRef} className="landmark-overlay" aria-hidden="true" /></>
-              : <div className="camera-empty"><HandDrawing className="empty-hand" /><span>Kamera belum menyala</span></div>}
-            <div className="camera-chip">
-              {cameraOn
-                ? (recognizerReady ? `${phase === 'recording' ? 'Merekam' : 'Siap'} · ${handCount} tangan` : 'Kamera menyala · memuat model')
-                : 'Kamera mati'}
+          <div className="sb-stage__area sb-stage__area--fill">
+            <Hand3D player={player} caption="" />
+          </div>
+          {playableWords.length > 0 && (
+            <div className="sb-chips">
+              {playableWords.map((item, i) => (
+                <span
+                  key={item.id}
+                  className={`sb-chip ${signProgress === i ? 'sb-chip--active' : signProgress > i ? 'sb-chip--done' : ''}`}
+                  aria-current={signProgress === i ? 'true' : undefined}
+                >{item.word}</span>
+              ))}
             </div>
-          </div>
-
-          <div className="camera-controls">
-            {cameraOn
-              ? <button type="button" className="btn btn-ghost" onClick={stopCamera}><X size={20} aria-hidden="true" /> Matikan kamera</button>
-              : <button type="button" className="btn btn-primary" onClick={startCamera}><Camera size={20} aria-hidden="true" /> Nyalakan kamera</button>}
-          </div>
-          {cameraError && <p className="camera-error" role="alert">{cameraError}</p>}
-
-          <div className="caption">
-            <h3>Untuk teman dengar</h3>
-            {recognizerReady && <p className="caption-note" role="status">{phaseText}</p>}
-            {lastResult?.status === 'confirmed' && !lastResult.duplicate
-              ? <><p className="caption-text">{lastResult.label}</p><p className="caption-note">Keyakinan model: {(lastResult.confidence * 100).toFixed(1)}% · selisih kandidat ke-2: {(lastResult.margin * 100).toFixed(1)}%</p></>
-              : lastResult
-                ? <><p className="caption-text caption-quiet">{lastResult.status === 'confirmed' ? `${lastResult.label} (duplikat diabaikan)` : 'Belum yakin'}</p><p className="caption-note">Kandidat (belum terkonfirmasi): {lastResult.candidates.map(c => `${c.label} ${(c.probability * 100).toFixed(0)}%`).join(' · ')}</p></>
-                : <p className="caption-text caption-quiet">Belum ada teks.</p>}
-            {confirmed.length > 0 && <p className="caption-note">Isyarat terkonfirmasi: {confirmed.join(' · ')}</p>}
-            <div className="actions">
-              <label className="caption-note" htmlFor="sensitivity">Ambang keyakinan:&nbsp;</label>
-              <select id="sensitivity" value={sensitivity} onChange={e => setSensitivity(e.target.value)}>
-                {Object.entries(SENSITIVITY_PRESETS).map(([key, p]) => <option key={key} value={key}>{p.label}</option>)}
-              </select>
-              <button type="button" className="btn btn-ghost" onClick={() => setConfirmed([])} disabled={!confirmed.length}>Hapus daftar</button>
-              <button type="button" className={autoSpeak ? 'btn btn-ghost recording' : 'btn btn-ghost'} onClick={() => setAutoSpeak(v => !v)} aria-pressed={autoSpeak} title="Bunyikan setiap kata otomatis saat isyarat dikenali">
-                <Volume2 size={20} aria-hidden="true" /> Suara otomatis: {autoSpeak ? 'Hidup' : 'Mati'}
-              </button>
-              <button type="button" className="btn btn-ghost" onClick={readOutput} disabled={!output}><Volume2 size={20} aria-hidden="true" /> Dengarkan</button>
-            </div>
+          )}
+          <div className="sb-stage__actions">
+            <button type="button" className="sb-btn sb-btn--on-stage" onClick={translateText} disabled={!input.trim()}>Putar ulang</button>
+            <button type="button" className="sb-btn sb-btn--on-stage" onClick={() => player.stop()}>Berhenti</button>
           </div>
         </section>
       </div>
 
-      {status && (
-        <section className="conditions" aria-label="Status">
-          <p className="status-message" role="status">{status}</p>
+      {/* ===== SIBI → Indonesia ===== */}
+      <div className="sb-grid" role="tabpanel" id="panel-camera" aria-labelledby="tab-camera" hidden={mode !== 'camera'}>
+        <section className="sb-card" aria-labelledby="deaf-title">
+          <div>
+            <h2 className="sb-title" id="deaf-title">Teman Tuli</h2>
+            <p className="sb-note">Tunjukkan isyarat ke kamera; hasilnya tampil sebagai teks.</p>
+          </div>
+
+          <div className="sb-result" aria-live="polite">
+            {recognizerReady && <p className="sb-note" role="status">{phaseText}</p>}
+            {lastResult?.status === 'confirmed' && !lastResult.duplicate
+              ? <><p className="sb-result__text">{lastResult.label}</p><p className="sb-note">Keyakinan model: {(lastResult.confidence * 100).toFixed(1)}% · selisih kandidat ke-2: {(lastResult.margin * 100).toFixed(1)}%</p></>
+              : lastResult
+                ? <><p className="sb-result__text sb-result__text--quiet">{lastResult.status === 'confirmed' ? `${lastResult.label} (duplikat diabaikan)` : 'Belum yakin'}</p><p className="sb-note">Kandidat (belum terkonfirmasi): {lastResult.candidates.map(c => `${c.label} ${(c.probability * 100).toFixed(0)}%`).join(' · ')}</p></>
+                : <p className="sb-result__text sb-result__text--quiet">Belum ada teks.</p>}
+          </div>
+
+          {confirmed.length > 0 && (
+            <div>
+              <span className="sb-label">Isyarat terkonfirmasi</span>
+              <div className="sb-chips sb-chips--gap">
+                {confirmed.map((w, i) => <span key={`${w}-${i}`} className="sb-chip">{w}</span>)}
+              </div>
+            </div>
+          )}
+
+          <div className="sb-row">
+            <label className="sb-label" htmlFor="sensitivity">Ambang keyakinan</label>
+            <select id="sensitivity" className="sb-select" value={sensitivity} onChange={e => setSensitivity(e.target.value)}>
+              {Object.entries(SENSITIVITY_PRESETS).map(([key, p]) => <option key={key} value={key}>{p.label}</option>)}
+            </select>
+            <button type="button" className="sb-btn sb-btn--secondary sb-btn--compact" onClick={() => setConfirmed([])} disabled={!confirmed.length}>Hapus daftar</button>
+          </div>
+
+          <div className="sb-tts">
+            <div className="sb-tts__row">
+              <span id="tts-label">Suara otomatis</span>
+              <button type="button" role="switch" className="sb-switch" aria-checked={autoSpeak} aria-labelledby="tts-label" onClick={() => setAutoSpeak(v => !v)} />
+            </div>
+            <p className="sb-note">{autoSpeak ? 'Setiap kata yang dikenali langsung dibacakan.' : 'Tekan Dengarkan untuk membacakan hasil.'}</p>
+            {!autoSpeak && (
+              <button type="button" className="sb-btn sb-btn--secondary sb-btn--listen is-shown" onClick={readOutput} disabled={!output}>
+                <Volume2 size={20} aria-hidden="true" /> Dengarkan
+              </button>
+            )}
+          </div>
         </section>
-      )}
+
+        <section className="sb-stage" aria-label="Kamera">
+          <div className="sb-stage__top">
+            <span className="sb-pill">Kamera</span>
+            <span className="sb-pill" role="status">
+              {cameraOn
+                ? (recognizerReady ? `${phase === 'recording' ? 'Merekam' : 'Siap'} · ${handCount} tangan` : 'Menyala · memuat model')
+                : 'Mati'}
+            </span>
+          </div>
+          <div className="sb-stage__area sb-stage__area--camera">
+            {cameraOn
+              ? <><video ref={videoRef} autoPlay muted playsInline aria-label="Pratinjau kamera" /><canvas ref={canvasRef} className="landmark-overlay" aria-hidden="true" /></>
+              : <span>Kamera belum menyala</span>}
+          </div>
+          {cameraError && <p className="sb-stage__error" role="alert">{cameraError}</p>}
+          <div className="sb-stage__actions">
+            {cameraOn
+              ? <button type="button" className="sb-btn sb-btn--on-stage" onClick={stopCamera}><X size={20} aria-hidden="true" /> Matikan kamera</button>
+              : <button type="button" className="sb-btn sb-btn--on-stage sb-btn--solid-on-stage" onClick={startCamera}><Camera size={20} aria-hidden="true" /> Nyalakan kamera</button>}
+          </div>
+        </section>
+      </div>
+
+      {status && <p className="sb-status" role="status">{status}</p>}
 
       {wordsOpen && (
-        <div className="about-overlay" onClick={() => setWordsOpen(false)}>
-          <div className="about-dialog" role="dialog" aria-modal="true" aria-labelledby="vocab-title" onClick={e => e.stopPropagation()}>
-            <div className="about-head">
+        <div className="sb-overlay" onClick={() => setWordsOpen(false)}>
+          <div className="sb-modal" role="dialog" aria-modal="true" aria-labelledby="vocab-title" onClick={e => e.stopPropagation()}>
+            <div className="sb-modal__head">
               <div>
-                <h2 id="vocab-title">Kata yang tersedia</h2>
-                <p className="vocab-sub">Terverifikasi SIBI · statis</p>
+                <h2 className="sb-title" id="vocab-title">Kata yang tersedia</h2>
+                <p className="sb-note">Terverifikasi SIBI · statis · {REGISTERED_WORDS.length} kata</p>
               </div>
-              <button type="button" className="btn btn-ghost" onClick={() => setWordsOpen(false)} aria-label="Tutup"><X size={20} aria-hidden="true" /></button>
+              <button type="button" className="sb-btn sb-btn--secondary sb-btn--icon" onClick={() => setWordsOpen(false)} aria-label="Tutup"><X size={20} aria-hidden="true" /></button>
             </div>
-            <ul className="vocab-list">
-              {REGISTERED_WORDS.map(w => <li key={w}>{w}</li>)}
-            </ul>
+            <div className="sb-chips">
+              {REGISTERED_WORDS.map(w => <span key={w} className="sb-chip">{w}</span>)}
+            </div>
           </div>
         </div>
       )}
 
       {aboutOpen && (
-        <div className="about-overlay" onClick={() => setAboutOpen(false)}>
-          <div className="about-dialog" role="dialog" aria-modal="true" aria-labelledby="about-title" onClick={e => e.stopPropagation()}>
-            <div className="about-head">
-              <h2 id="about-title">Tentang web ini</h2>
-              <button type="button" className="btn btn-ghost" onClick={() => setAboutOpen(false)} aria-label="Tutup"><X size={20} aria-hidden="true" /></button>
+        <div className="sb-overlay" onClick={() => setAboutOpen(false)}>
+          <div className="sb-modal" role="dialog" aria-modal="true" aria-labelledby="about-title" onClick={e => e.stopPropagation()}>
+            <div className="sb-modal__head">
+              <h2 className="sb-title" id="about-title">Tentang web ini</h2>
+              <button type="button" className="sb-btn sb-btn--secondary sb-btn--icon" onClick={() => setAboutOpen(false)} aria-label="Tutup"><X size={20} aria-hidden="true" /></button>
             </div>
-            <p className="about-dev"><strong>Masih dalam tahap pengembangan.</strong> Fitur, kosakata, dan akurasi dapat berubah dan belum untuk dipakai sebagai satu-satunya sarana komunikasi.</p>
+            <p className="sb-callout"><strong>Masih dalam tahap pengembangan.</strong> Fitur, kosakata, dan akurasi dapat berubah dan belum untuk dipakai sebagai satu-satunya sarana komunikasi.</p>
             <p>SignBridge adalah tempat teman dengar dan teman Tuli berbincang di satu layar, menerjemahkan Bahasa Indonesia ↔ SIBI.</p>
             <h3>Cara kerja</h3>
             <ul>
-              <li><strong>Teman dengar:</strong> teks atau suara Bahasa Indonesia diubah menjadi isyarat yang diperagakan model tangan 3D. Isyarat dilihat dari depan penanda (tangan kanan penanda di sisi kiri layar) dan tidak mengikuti kamera.</li>
-              <li><strong>Teman Tuli:</strong> kamera mengenali pose tangan dan menampilkannya sebagai teks. Setiap pose dikenali sebagai satu kata; ini bukan terjemahan kalimat.</li>
+              <li><strong>Indonesia → SIBI:</strong> teks atau suara Bahasa Indonesia diubah menjadi isyarat yang diperagakan model tangan 3D. Isyarat dilihat dari depan penanda (tangan kanan penanda di sisi kiri layar) dan tidak mengikuti kamera.</li>
+              <li><strong>SIBI → Indonesia:</strong> kamera mengenali pose tangan dan menampilkannya sebagai teks. Setiap pose dikenali sebagai satu kata; ini bukan terjemahan kalimat.</li>
             </ul>
             <h3>Privasi</h3>
             <p>Gambar kamera diproses di peramban ini dan tidak dikirim ke server. Model deteksi tangan diunduh dari internet saat pertama dimuat.</p>
             <h3>Batasan saat ini</h3>
             <ul>
-              <li>Peragaan isyarat hanya tersedia untuk kata yang sudah terverifikasi dengan SIBI di web Kementerian (lihat tombol "Lihat kata yang tersedia"). Kata lain belum diperagakan.</li>
+              <li>Peragaan isyarat hanya tersedia untuk kata yang sudah terverifikasi dengan SIBI di web Kementerian (lihat tombol "Kata tersedia"). Kata lain belum diperagakan.</li>
               <li>Seluruh kata terverifikasi SIBI masih dalam bentuk statis (satu pose per kata). Gerakan dinamis belum tersedia karena pelatihan model gerakan tidak cukup dikerjakan dalam waktu satu minggu pengerjaan.</li>
               <li>Pengenalan kamera mengenali pose tangan statis. Akurasi ada di laporan train.py; pemisahan grup foto masih memakai heuristik nomor file dan belum membuktikan sesi terpisah.</li>
             </ul>
