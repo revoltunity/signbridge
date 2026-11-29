@@ -611,3 +611,22 @@ h3 {
 .sign-word-punctuation {
   opacity: 0.65;
 }
+
+/* ---------- Tentang web ini ---------- */
+.about-btn { margin-top: .5rem; }
+.about-overlay { position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,.5); display: flex; align-items: flex-start; justify-content: center; padding: 1.5rem 1rem; overflow-y: auto; }
+.about-dialog { background: var(--paper); color: var(--ink); border: 2px solid var(--ink); border-radius: 16px; max-width: 44rem; width: 100%; padding: 1.25rem 1.5rem; display: grid; gap: .6rem; }
+.about-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.about-dialog h2, .about-dialog h3 { margin: 0; }
+.about-dialog h3 { margin-top: .6rem; font-size: 1.05rem; }
+.about-dialog ul { margin: 0; padding-left: 1.2rem; display: grid; gap: .35rem; }
+.about-dev { padding: .6rem .8rem; border: 2px solid var(--accent); border-radius: 10px; }
+.about-status { list-style: none; padding-left: 0 !important; }
+
+/* ---------- Kata yang tersedia ---------- */
+.masthead-actions { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .75rem 1rem; margin-top: .75rem; }
+.words-cta { display: grid; gap: .3rem; justify-items: start; }
+.words-cta-hint { color: var(--ink-soft); font-size: .9rem; }
+.vocab-sub { margin: .2rem 0 0; color: var(--ink-soft); }
+.vocab-list { list-style: none; margin: .4rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); gap: .6rem; }
+.vocab-list li { padding: .6rem .9rem; border: 1px solid var(--line); border-radius: 12px; background: var(--paper-2); font-weight: 700; text-align: center; text-transform: capitalize; }

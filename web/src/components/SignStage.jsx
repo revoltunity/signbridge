@@ -87,11 +87,11 @@ export default function SignStage({ player, caption = '', height = 380 }) {
           <Stage player={player} />
         </Suspense>
       </Canvas>
-      <div style={{ position: 'absolute', left: 0, right: 0, bottom: 10, textAlign: 'center', pointerEvents: 'none' }}>
-        <span style={{ display: 'inline-block', padding: '4px 14px', borderRadius: 999, background: 'rgba(255,255,255,.85)', color: '#3b2f27', fontWeight: 700, fontSize: 15 }}>
-          {caption || 'Pandangan penonton · tangan kanan penanda di sisi kiri layar'}
-        </span>
-      </div>
+      {caption && (
+        <div style={{ position: 'absolute', left: 0, right: 0, bottom: 10, textAlign: 'center', pointerEvents: 'none' }}>
+          <span style={{ display: 'inline-block', padding: '4px 14px', borderRadius: 999, background: 'rgba(255,255,255,.85)', color: '#3b2f27', fontWeight: 700, fontSize: 15 }}>{caption}</span>
+        </div>
+      )}
     </div>
   );
 }

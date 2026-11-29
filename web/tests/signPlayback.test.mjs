@@ -13,18 +13,21 @@ const poses = parsePoses(json);
 const { rig } = await makeRig();
 const restPts = rig.restPoints.map(p => p.clone().sub(rig.restPoints[0]).divideScalar(rig.restPoints[9].distanceTo(rig.restPoints[0])));
 
-test('all 25 vocabulary words have a real data-derived pose and are available in the translator', () => {
-  assert.equal(poses.size, 25);
-  for (const cls of model.classes) {
-    const w = cls.toLowerCase();
+test('all 9 verified vocabulary words have a real data-derived pose and are available in the translator', () => {
+  assert.equal(poses.size, 9);
+  assert.deepEqual([...poses.keys()].sort(), ['kamu', 'kasih', 'makan', 'mari', 'rumah', 'saya', 'sedang', 'siapa', 'terima']);
+  assert.deepEqual(Object.keys(VERIFIED_SIGNS).sort(), ['kamu', 'kasih', 'makan', 'mari', 'rumah', 'saya', 'sedang', 'siapa', 'terima']);
+  for (const w of ['kamu', 'kasih', 'makan', 'mari', 'rumah', 'saya', 'sedang', 'siapa', 'terima']) {
     assert.ok(poses.has(w), `pose ${w} hilang`);
     assert.ok(VERIFIED_SIGNS[w]?.verified, `${w} belum terdaftar di VERIFIED_SIGNS`);
     const meta = poses.get(w).meta;
-    assert.ok(meta.samplesUsed >= 10 && meta.averagedOver >= 5, `${w}: sampel terlalu sedikit`);
+    // kata dengan dua tangan yang dipaksa (data dua-tangan nyata sangat sedikit) boleh <10 sampel, tetapi WAJIB ditandai
+    assert.ok(meta.samplesUsed >= 10 && meta.averagedOver >= 5 && meta.verifiedSibi, `${w}: sampel terlalu sedikit / belum terverifikasi`);
   }
   const r = translateTextToSigns('Saya mau makan, di rumah. Terima kasih');
-  assert.equal(r.availableCount, 7); // saya mau makan di rumah terima kasih
-  assert.equal(r.pendingCount, 0);
+  assert.equal(r.availableCount, 5); // saya makan rumah terima kasih
+  assert.equal(r.pendingCount, 2);   // mau, di (belum terverifikasi -> tidak dimainkan)
+  assert.equal(translateTextToSigns('tolong jalan nama selamat').availableCount, 0);
 });
 
 test('every word solves on the real rig for both hands: finite, no collapsed/exploded mesh', () => {
@@ -96,7 +99,7 @@ test('player timeline: starts from rest, blends smoothly, holds word, relaxes at
 });
 
 test('blendHand with f=0/1 returns the endpoints exactly', () => {
-  const a = poses.get('mana').hands.right, b = poses.get('selamat').hands.right;
+  const a = poses.get('kamu').hands.right, b = poses.get('mari').hands.right;
   const p0 = blendHand(a, b, 0), p1 = blendHand(a, b, 1);
   const exp0 = a.local.map(p => p.clone().applyQuaternion(a.palmQ)), exp1 = b.local.map(p => p.clone().applyQuaternion(b.palmQ));
   p0.points.forEach((p, i) => assert.ok(p.distanceTo(exp0[i]) < 1e-9));
@@ -106,7 +109,7 @@ test('blendHand with f=0/1 returns the endpoints exactly', () => {
 test('whole-chain playback through the solver keeps joint rotations continuous (no bone flips between words)', () => {
   let clock = 0;
   const player = createSignPlayer({ poses, wordMs: 2000, transitionMs: 650, now: () => clock });
-  player.play(['apa', 'rumah', 'pulang', 'mana', 'selamat', 'sore']);
+  player.play(['kamu', 'rumah', 'sedang', 'mari', 'terima', 'siapa']);
   let prev = null, maxStep = 0;
   for (let t = 0; t <= 14500; t += 16) {
     const st = player.sample(t);
@@ -117,4 +120,14 @@ test('whole-chain playback through the solver keeps joint rotations continuous (
   }
   console.log(`# maks rotasi tulang antar frame (16 ms) selama 6 kata: ${maxStep.toFixed(2)} derajat`);
   assert.ok(maxStep < 14, `lompatan ${maxStep.toFixed(1)} derajat`);
+});
+
+test('avatar fix: 9 kata terverifikasi, sisi benar, kata belum terverifikasi dikeluarkan', () => {
+  for (const w of ['kasih', 'makan', 'siapa']) {
+    const { hands } = poses.get(w);
+    assert.ok(hands.right && !hands.left, `${w}: satu tangan, tangan kanan`);
+  }
+  for (const w of ['rumah', 'sedang']) assert.ok(poses.get(w).hands.left && poses.get(w).hands.right, w);
+  for (const w of ['jalan', 'nama', 'selamat', 'tolong', 'apa', 'ayo', 'di', 'hati', 'kapan', 'kita', 'mana', 'mau', 'pagi', 'pulang', 'siang', 'sore'])
+    assert.ok(!poses.has(w), `${w} belum terverifikasi, tidak boleh ada`);
 });

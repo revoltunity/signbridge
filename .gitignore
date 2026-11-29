@@ -12,3 +12,6 @@ dataset/
 *.npz
 *.pt
 dist/
+_archive/
+web/*.zip
+*.backup

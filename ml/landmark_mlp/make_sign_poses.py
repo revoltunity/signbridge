@@ -15,12 +15,17 @@ from sklearn.linear_model import LogisticRegression
 
 MIRRORED_PHOTOS = False
 K_AVG = 12
-# Koreksi dari pengujian avatar oleh pengguna (BUKAN dari referensi SIBI resmi; belum diverifikasi dengan video SIBI).
-# FORCE_TWO : kata pasti dua tangan; pose diturunkan dari sampel dua-tangan nyata di dataset (tidak dikarang).
-# FORCE_SIDE: sisi tangan penanda untuk kata satu tangan; bila berbeda dari sisi hasil voting, titik dicerminkan (x -> -x)
-#             sehingga chirality titik tetap konsisten dengan sisi yang dipakai solver.
-FORCE_TWO = {'jalan'}
-FORCE_SIDE = {'siapa': 'right'}
+# Koreksi dari hasil uji avatar (pengguna): kata-kata ini harus tampil dengan DUA tangan. Mayoritas foto dataset terbaca
+# 1 tangan (tangan yang menumpuk/berdekatan sering gagal dideteksi MediaPipe), sehingga suara mayoritas salah. Untuk kata
+# ini pose diturunkan hanya dari foto yang BENAR-BENAR terdeteksi dua tangan (data nyata, bukan karangan).
+TWO_HAND_REQUIRED = {'jalan', 'nama', 'selamat', 'tolong'}
+# Isyarat satu tangan SIBI dikerjakan tangan kanan (dominan). Voting sisi pada foto lemah (keyakinan 0.5) dan menghasilkan
+# tangan kiri untuk 'siapa'; bila hasilnya kiri, pose dicerminkan ke tangan kanan.
+# Hanya kata yang sudah dicocokkan dengan SIBI web Kementerian yang ditulis ke sign_poses.json.
+VERIFIED_WORDS = {'kamu', 'kasih', 'makan', 'mari', 'rumah', 'saya', 'sedang', 'siapa', 'terima'}
+RIGHT_HAND_SINGLE = {'kasih', 'makan', 'siapa'}
+# Kata yang bentuk/gerakannya belum dibandingkan dengan video referensi SIBI resmi.
+NEEDS_REFERENCE = set()   # tidak ada: seluruh kata yang disimpan sudah diverifikasi pengguna
 HERE = Path(__file__).resolve().parent
 OUT = HERE.parent.parent / 'web' / 'public' / 'models' / 'sign_poses.json'
 
@@ -79,7 +84,8 @@ for c in NAMES:
     idx = np.where(CLS == c)[0]
     n1 = [i for i in idx if N[i] == 1]; n2 = [i for i in idx if N[i] == 2]
     frac2 = len(n2) / max(1, len(n1) + len(n2))
-    two = c.lower() in FORCE_TWO or frac2 >= 0.5
+    forced_two = c.lower() in TWO_HAND_REQUIRED and len(n2) >= 1
+    two = frac2 >= 0.5 or forced_two
     entry = {'word': c, 'hands': [], 'meta': {}}
     if two:
         F, S, W = [], [], []
@@ -101,8 +107,8 @@ for c in NAMES:
         entry['hands'][0]['wrist'] = [-off[0] / 2, -off[1] / 2, 0.0]
         entry['hands'][1]['wrist'] = [off[0] / 2, off[1] / 2, 0.0]
         entry['meta'] = {'handsInSigns': 2, 'samplesUsed': len(n2), 'averagedOver': int(len(near)), 'dispersion': disp,
-                         'shapeBasis': 'posisi gambar (kiri-gambar = tangan kanan penanda)', 'shapeConfidence': 0.9, 'swappedByCurl': bool(swapped),
-                         'forcedTwoHands': c.lower() in FORCE_TWO}
+                         'shapeBasis': 'posisi gambar (kiri-gambar = tangan kanan penanda)', 'shapeConfidence': 0.9, 'swappedByCurl': bool(swapped)}
+        if forced_two: entry['meta']['forcedTwoHands'] = True
     else:
         hs = [conv(L[i, 0]) for i in n1]
         p = clf.predict_proba(np.array([palm_local(h).ravel() for h in hs]))[:, 1]
@@ -117,16 +123,18 @@ for c in NAMES:
         override = False
         if abs(e) > 0.55 and (e > 0) != left:
             left = e > 0; override = True
-        forced = None
-        if c.lower() in FORCE_SIDE and (FORCE_SIDE[c.lower()] == 'left') != left:
-            pts = pts * np.array([-1.0, 1.0, 1.0]); left = not left; forced = FORCE_SIDE[c.lower()]
         entry['hands'].append({'side': 'left' if left else 'right', 'points': pts, 'wrist': [0.0, 0.0, 0.0]})
         entry['meta'] = {'handsInSigns': 1, 'samplesUsed': len(keep), 'averagedOver': int(len(near)), 'dispersion': disp,
                          'shapeBasis': f'voting clf/tekukan/posisi{" + koreksi tekukan kuat" if override else ""}',
-                         'forcedSide': forced,
                          'shapeConfidence': float(conf)}
+    if not two and c.lower() in RIGHT_HAND_SINGLE and entry['hands'][0]['side'] == 'left':
+        h0 = entry['hands'][0]; h0['points'] = h0['points'] * np.array([-1.0, 1.0, 1.0]); h0['side'] = 'right'
+        entry['meta']['mirroredToRight'] = True
+    if c.lower() in NEEDS_REFERENCE: entry['meta']['needsReference'] = True
     # koreksi akhir untuk 2 tangan: bukti tekukan KUAT yang bertentangan dengan sisi hasil posisi -> tukar sisi
     entry['meta']['handFractionTwo'] = float(frac2)
+    if c.lower() not in VERIFIED_WORDS: continue
+    entry['meta']['verifiedSibi'] = True
     words[c.lower()] = entry
     report.append((c, entry['meta']['handsInSigns'], round(frac2, 2), [h['side'] for h in entry['hands']],
                    round(entry['meta']['dispersion'], 2), round(entry['meta']['shapeConfidence'], 2)))

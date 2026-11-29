@@ -1,3 +1,8 @@
+# Pihak ketiga
+
+`web/public/models/hand_anatomical_baked.glb` diturunkan dari `anatomical-hand-model-main` (lihat `_archive/anatomical-hand-model-main/LICENSE`). Salinan lisensi:
+
+```
 Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0)
 
 Copyright (c) 2026 Emma L. D. Lieker
@@ -12,3 +17,6 @@ Under the following terms:
   - NonCommercial: You may not use the material for commercial purposes.
 
 Full license text: https://creativecommons.org/licenses/by-nc/4.0/legalcode
+```
+
+Catatan: lisensi CC BY-NC 4.0 melarang penggunaan komersial.

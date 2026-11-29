@@ -6,38 +6,23 @@
 // Pose tiap kata diturunkan dari foto dataset SignBridge (ml/landmark_mlp/landmarks.npz) oleh
 // ml/landmark_mlp/make_sign_poses.py -> public/models/sign_poses.json. Bukan karangan, tetapi BELUM dibandingkan
 // dengan referensi resmi SIBI; tambahkan kata baru hanya setelah posenya ada di sign_poses.json.
-const dataset = word => ({
+// Hanya 9 kata yang sudah dicocokkan pengguna dengan SIBI web Kementerian yang masuk kosakata avatar.
+const verified = word => ({
   gestureId: `dataset_${word}`,
-  source: 'Dataset foto SignBridge (landmarks.npz)',
+  source: 'Pose dataset SignBridge; dicocokkan pengguna dengan SIBI web Kementerian',
   verified: true,
 });
 
 export const VERIFIED_SIGNS = {
-  apa: dataset("apa"),
-  ayo: dataset("ayo"),
-  di: dataset("di"),
-  hati: dataset("hati"),
-  jalan: dataset("jalan"),
-  kamu: dataset("kamu"),
-  kapan: dataset("kapan"),
-  kasih: dataset("kasih"),
-  kita: dataset("kita"),
-  makan: dataset("makan"),
-  mana: dataset("mana"),
-  mari: dataset("mari"),
-  mau: dataset("mau"),
-  nama: dataset("nama"),
-  pagi: dataset("pagi"),
-  pulang: dataset("pulang"),
-  rumah: dataset("rumah"),
-  saya: dataset("saya"),
-  sedang: dataset("sedang"),
-  selamat: dataset("selamat"),
-  siang: dataset("siang"),
-  siapa: dataset("siapa"),
-  sore: dataset("sore"),
-  terima: dataset("terima"),
-  tolong: dataset("tolong")
+  kamu: verified("kamu"),
+  kasih: verified("kasih"),
+  makan: verified("makan"),
+  mari: verified("mari"),
+  rumah: verified("rumah"),
+  saya: verified("saya"),
+  sedang: verified("sedang"),
+  siapa: verified("siapa"),
+  terima: verified("terima")
 };
 
 export function normalizeSignWord(word) {

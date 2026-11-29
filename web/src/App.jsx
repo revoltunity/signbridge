@@ -1,14 +1,17 @@
-import { translateTextToSigns } from './lib/signText';
+import { translateTextToSigns, VERIFIED_SIGNS } from './lib/signText';
 import Hand3D from './components/Hand3D';
 import { createSignPlayer, parsePoses } from './lib/signPlayback';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Camera, Mic, MicOff, Volume2, X } from 'lucide-react';
+import { Camera, Info, List, Mic, MicOff, Volume2, X } from 'lucide-react';
 import { isSupabaseConfigured } from './lib/supabase';
 import { createSpeechRecognition, speakIndonesian } from './lib/speech';
 import { initializeHandExtractor, extractHands, closeHandExtractor } from './lib/recognition/handExtractor';
 import { loadMlpModel } from './lib/recognition/handMlp';
 import { createStaticEngine } from './lib/recognition/staticEngine';
 import { SENSITIVITY_PRESETS } from './lib/recognition/config';
+
+// Hanya kata yang sudah diverifikasi pengguna terhadap SIBI web Kementerian.
+const REGISTERED_WORDS = Object.keys(VERIFIED_SIGNS);
 
 function Scribble({ className = '' }) {
   return (
@@ -102,7 +105,15 @@ export default function App() {
   const [listening, setListening] = useState(false);
   const [cameraOn, setCameraOn] = useState(false);
   const [cameraError, setCameraError] = useState('');
-  const [status, setStatus] = useState('Siap menerjemahkan');
+  const [status, setStatus] = useState('');
+  const [aboutOpen, setAboutOpen] = useState(false);
+  const [wordsOpen, setWordsOpen] = useState(false);
+  useEffect(() => {
+    if (!aboutOpen && !wordsOpen) return undefined;
+    const onKey = e => { if (e.key === 'Escape') { setAboutOpen(false); setWordsOpen(false); } };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [aboutOpen, wordsOpen]);
 
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
@@ -153,7 +164,7 @@ export default function App() {
       setSignResult(result);
       const playable = result.words.filter(w => w.status === 'available').map(w => w.normalized);
       player.play(playable);
-      setStatus(`Teks diproses otomatis: ${result.availableCount} kata tersedia, ${result.pendingCount} kata menunggu verifikasi SIBI.`);
+      setStatus('');
     }, 650);
     return () => window.clearTimeout(timer);
   }, [input, posesReady, player]);
@@ -382,7 +393,7 @@ export default function App() {
     setSignResult(result);
     const playable = result.words.filter(w => w.status === 'available').map(w => w.normalized);
     player.play(playable);
-    setStatus(`Teks diproses: ${result.availableCount} kata tersedia, ${result.pendingCount} kata menunggu verifikasi SIBI.`);
+    setStatus('');
   };
 
   const readOutput = () => {
@@ -407,7 +418,13 @@ export default function App() {
     <main className="app-shell">
       <header className="masthead">
         <h1 className="wordmark">signbridge<Scribble /></h1>
-        <p className="tagline">Tempat teman dengar dan teman Tuli berbincang di satu layar.</p>
+        <div className="masthead-actions">
+          <div className="words-cta">
+            <button type="button" className="btn btn-primary" onClick={() => setWordsOpen(true)}><List size={20} aria-hidden="true" /> Lihat kata yang tersedia</button>
+            <span className="words-cta-hint">Daftar {REGISTERED_WORDS.length} kata SIBI yang bisa diperagakan avatar.</span>
+          </div>
+          <button type="button" className="btn btn-ghost" onClick={() => setAboutOpen(true)}><Info size={20} aria-hidden="true" /> Tentang web ini</button>
+        </div>
       </header>
 
       <div className="side-switch" role="group" aria-label="Pilih sisi percakapan">
@@ -481,7 +498,6 @@ export default function App() {
             <Hand3D player={player} caption={signCaption} />
             <div style={{ marginTop: 10 }}>
               <h3>Model tangan 3D · kata ke isyarat</h3>
-              <p>Isyarat dimainkan dari pose nyata dataset ({posesReady ? '25 kata siap' : 'memuat…'}), dilihat dari depan penanda isyarat. Tidak mengikuti kamera.</p>
               <div className="actions" style={{ marginTop: 8 }}>
                 <button type="button" className="btn btn-ghost" onClick={translateText} disabled={!input.trim()}>Putar ulang</button>
                 <button type="button" className="btn btn-ghost" onClick={() => player.stop()}>Berhenti</button>
@@ -512,7 +528,6 @@ export default function App() {
             {cameraOn
               ? <button type="button" className="btn btn-ghost" onClick={stopCamera}><X size={20} aria-hidden="true" /> Matikan kamera</button>
               : <button type="button" className="btn btn-primary" onClick={startCamera}><Camera size={20} aria-hidden="true" /> Nyalakan kamera</button>}
-            <p className="privacy">Gambar kamera diproses di peramban ini dan tidak dikirim ke server. Model deteksi tangan diunduh dari internet saat pertama dimuat.</p>
           </div>
           {cameraError && <p className="camera-error" role="alert">{cameraError}</p>}
 
@@ -525,7 +540,6 @@ export default function App() {
                 ? <><p className="caption-text caption-quiet">{lastResult.status === 'confirmed' ? `${lastResult.label} (duplikat diabaikan)` : 'Belum yakin'}</p><p className="caption-note">Kandidat (belum terkonfirmasi): {lastResult.candidates.map(c => `${c.label} ${(c.probability * 100).toFixed(0)}%`).join(' · ')}</p></>
                 : <p className="caption-text caption-quiet">Belum ada teks.</p>}
             {confirmed.length > 0 && <p className="caption-note">Isyarat terkonfirmasi: {confirmed.join(' · ')}</p>}
-            <p className="caption-note">Setiap pose dikenali sebagai satu kata dari 25 kelas dataset; ini bukan terjemahan kalimat. Akurasi ada di laporan train.py; pemisahan grup foto masih memakai heuristik nomor file dan belum membuktikan sesi terpisah.</p>
             <div className="actions">
               <label className="caption-note" htmlFor="sensitivity">Ambang keyakinan:&nbsp;</label>
               <select id="sensitivity" value={sensitivity} onChange={e => setSensitivity(e.target.value)}>
@@ -541,20 +555,54 @@ export default function App() {
         </section>
       </div>
 
-      <section className="conditions" aria-label="Kondisi sistem">
-        <ul>
-          <li><span className={dot(cameraOn && !cameraError)} aria-hidden="true" /> Kamera: {cameraState}</li>
-          <li><span className={dot(dotFor(detectorState))} aria-hidden="true" /> Detektor tangan: {stateText(detectorState, detectorNote)}</li>
-          <li><span className={dot(dotFor(modelState))} aria-hidden="true" /> Model kata: {stateText(modelState, modelNote)}{modelState === 'ready' && inferMs ? ` · ${Math.round(inferMs)} md/inferensi` : ''}</li>
-          <li><span className={dot(isSupabaseConfigured)} aria-hidden="true" /> Supabase: {isSupabaseConfigured ? 'sudah dikonfigurasi' : 'belum dikonfigurasi'}</li>
-        </ul>
-        <p className="status-message" role="status">{status}</p>
-      </section>
+      {status && (
+        <section className="conditions" aria-label="Status">
+          <p className="status-message" role="status">{status}</p>
+        </section>
+      )}
 
-      <footer className="notes">
-        <p><strong className="notes-yes">Aktif:</strong> input teks dan suara, kamera, deteksi tangan, dan pengenalan pose tangan tunggal (25 kata).</p>
-        <p><strong className="notes-no">Batas prototipe:</strong> Pencocokan kosakata SIBI sudah tersedia. Animasi gerakan berdasarkan kosakata SIBI terverifikasi masih dalam pengembangan. Model kamera saat ini mengenali pose tangan statis.</p>
-      </footer>
+      {wordsOpen && (
+        <div className="about-overlay" onClick={() => setWordsOpen(false)}>
+          <div className="about-dialog" role="dialog" aria-modal="true" aria-labelledby="vocab-title" onClick={e => e.stopPropagation()}>
+            <div className="about-head">
+              <div>
+                <h2 id="vocab-title">Kata yang tersedia</h2>
+                <p className="vocab-sub">Terverifikasi SIBI · statis</p>
+              </div>
+              <button type="button" className="btn btn-ghost" onClick={() => setWordsOpen(false)} aria-label="Tutup"><X size={20} aria-hidden="true" /></button>
+            </div>
+            <ul className="vocab-list">
+              {REGISTERED_WORDS.map(w => <li key={w}>{w}</li>)}
+            </ul>
+          </div>
+        </div>
+      )}
+
+      {aboutOpen && (
+        <div className="about-overlay" onClick={() => setAboutOpen(false)}>
+          <div className="about-dialog" role="dialog" aria-modal="true" aria-labelledby="about-title" onClick={e => e.stopPropagation()}>
+            <div className="about-head">
+              <h2 id="about-title">Tentang web ini</h2>
+              <button type="button" className="btn btn-ghost" onClick={() => setAboutOpen(false)} aria-label="Tutup"><X size={20} aria-hidden="true" /></button>
+            </div>
+            <p className="about-dev"><strong>Masih dalam tahap pengembangan.</strong> Fitur, kosakata, dan akurasi dapat berubah dan belum untuk dipakai sebagai satu-satunya sarana komunikasi.</p>
+            <p>SignBridge adalah tempat teman dengar dan teman Tuli berbincang di satu layar, menerjemahkan Bahasa Indonesia ↔ SIBI.</p>
+            <h3>Cara kerja</h3>
+            <ul>
+              <li><strong>Teman dengar:</strong> teks atau suara Bahasa Indonesia diubah menjadi isyarat yang diperagakan model tangan 3D. Isyarat dilihat dari depan penanda (tangan kanan penanda di sisi kiri layar) dan tidak mengikuti kamera.</li>
+              <li><strong>Teman Tuli:</strong> kamera mengenali pose tangan dan menampilkannya sebagai teks. Setiap pose dikenali sebagai satu kata; ini bukan terjemahan kalimat.</li>
+            </ul>
+            <h3>Privasi</h3>
+            <p>Gambar kamera diproses di peramban ini dan tidak dikirim ke server. Model deteksi tangan diunduh dari internet saat pertama dimuat.</p>
+            <h3>Batasan saat ini</h3>
+            <ul>
+              <li>Peragaan isyarat hanya tersedia untuk kata yang sudah terverifikasi dengan SIBI di web Kementerian (lihat tombol "Lihat kata yang tersedia"). Kata lain belum diperagakan.</li>
+              <li>Seluruh kata terverifikasi SIBI masih dalam bentuk statis (satu pose per kata). Gerakan dinamis belum tersedia karena pelatihan model gerakan tidak cukup dikerjakan dalam waktu satu minggu pengerjaan.</li>
+              <li>Pengenalan kamera mengenali pose tangan statis. Akurasi ada di laporan train.py; pemisahan grup foto masih memakai heuristik nomor file dan belum membuktikan sesi terpisah.</li>
+            </ul>
+          </div>
+        </div>
+      )}
     </main>
   );
 }
