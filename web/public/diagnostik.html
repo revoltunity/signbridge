@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SignBridge · Diagnosis HP</title>
+<style>
+  body{font:15px/1.45 system-ui,sans-serif;margin:0;padding:16px;background:#f5f6f3;color:#1c2a24}
+  h1{font-size:20px;margin:0 0 4px} p{margin:4px 0 12px;color:#4a5a52}
+  .row{display:flex;gap:8px;padding:8px 10px;margin:6px 0;background:#fff;border-radius:10px;border:1px solid #dfe5e0;align-items:flex-start}
+  .ic{width:22px;flex:none;font-weight:700} .ok .ic{color:#1a7f37} .bad .ic{color:#c62828} .warn .ic{color:#b26a00} .run .ic{color:#667}
+  .t{flex:1;word-break:break-word} .t small{display:block;color:#58685f}
+  button{font:inherit;padding:10px 16px;border-radius:10px;border:0;background:#1f6f54;color:#fff;margin:6px 6px 6px 0}
+  pre{white-space:pre-wrap;background:#fff;border:1px solid #dfe5e0;border-radius:10px;padding:10px;font-size:12px}
+</style>
+</head>
+<body>
+<h1>SignBridge · Diagnosis HP</h1>
+<p>Halaman ini memeriksa apakah perangkat dan situs siap menjalankan pengenalan isyarat. Tunggu hingga selesai, lalu tekan <b>Salin hasil</b> atau kirim tangkapan layar.</p>
+<button id="go">Jalankan ulang</button><button id="copy">Salin hasil</button>
+<div id="out"></div>
+<pre id="raw"></pre>
+<script>
+(function () {
+  var out = document.getElementById('out'), raw = document.getElementById('raw'), lines = [];
+  function row(state, title, detail) {
+    var r = document.createElement('div'); r.className = 'row ' + state;
+    r.innerHTML = '<span class="ic">' + ({ ok: '✓', bad: '✗', warn: '!', run: '…' }[state]) + '</span><span class="t"><b></b><small></small></span>';
+    r.querySelector('b').textContent = title; r.querySelector('small').textContent = detail || '';
+    out.appendChild(r); return { set: function (s, d) { r.className = 'row ' + s; r.querySelector('.ic').textContent = { ok: '✓', bad: '✗', warn: '!', run: '…' }[s]; if (d != null) r.querySelector('small').textContent = d; lines.push((s === 'ok' ? '[OK] ' : s === 'bad' ? '[GAGAL] ' : '[!] ') + title + ' — ' + (d || '')); raw.textContent = lines.join('\n'); } };
+  }
+  var base = new URL('./', location.href).href;   // folder tempat halaman ini berada (mengikuti sub-path)
+  function mb(n) { return (n / 1048576).toFixed(1) + ' MB'; }
+
+  async function checkAsset(title, rel, minBytes, full) {
+    var r = row('run', title, rel), t0 = performance.now();
+    try {
+      var res = await fetch(base + rel, { cache: 'no-store' });
+      var type = res.headers.get('content-type') || '';
+      if (!res.ok) return r.set('bad', 'HTTP ' + res.status + ' (berkas tidak ada di server)');
+      if (/text\/html/i.test(type)) return r.set('bad', 'Server mengembalikan HTML, bukan berkas (base path salah / fallback SPA)');
+      if (!full) { var len = Number(res.headers.get('content-length') || 0); try { res.body && res.body.cancel(); } catch (e) {} return r.set(len && len < minBytes ? 'bad' : 'ok', 'HTTP 200, ' + type + (len ? ', ' + mb(len) : '')); }
+      var buf = await res.arrayBuffer();
+      if (buf.byteLength < minBytes) return r.set('bad', 'Ukuran ' + buf.byteLength + ' byte terlalu kecil (rusak/terpotong)');
+      r.set('ok', mb(buf.byteLength) + ' diunduh dalam ' + Math.round(performance.now() - t0) + ' ms');
+      return buf;
+    } catch (e) { r.set('bad', 'Gagal diunduh: ' + (e && e.message)); }
+  }
+
+  async function run() {
+    out.innerHTML = ''; lines = []; raw.textContent = '';
+    var ua = row('ok', 'Perangkat', navigator.userAgent); ua.set('ok', navigator.userAgent);
+    var sc = row('run', 'Koneksi aman (HTTPS)', location.href);
+    window.isSecureContext ? sc.set('ok', location.protocol + '//' + location.host + ' — kamera diizinkan') : sc.set('bad', 'Halaman TIDAK aman (' + location.protocol + '). Browser HP memblokir kamera. Buka lewat https://');
+
+    var md = row('run', 'API kamera (getUserMedia)', '');
+    (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) ? md.set('ok', 'tersedia') : md.set('bad', 'tidak tersedia (biasanya karena bukan HTTPS, atau browser di dalam aplikasi lain)');
+
+    var wa = row('run', 'WebAssembly', '');
+    if (typeof WebAssembly !== 'object') wa.set('bad', 'tidak didukung browser ini');
+    else {
+      var simd = false; try { simd = WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,0,0,1,5,1,96,0,1,123,3,2,1,0,10,10,1,8,0,65,0,253,15,253,98,11])); } catch (e) {}
+      wa.set(simd ? 'ok' : 'warn', 'didukung' + (simd ? ', SIMD ada' : ', SIMD tidak terdeteksi (HP lama: deteksi bisa lambat)'));
+    }
+
+    var gl = row('run', 'WebGL (untuk GPU & avatar 3D)', '');
+    try { var c = document.createElement('canvas'); var g2 = c.getContext('webgl2'); var g1 = g2 || c.getContext('webgl'); g1 ? gl.set(g2 ? 'ok' : 'warn', g2 ? 'WebGL2 tersedia' : 'hanya WebGL1 (delegate GPU mungkin gagal, akan otomatis CPU)') : gl.set('warn', 'tidak tersedia (akan memakai CPU; avatar 3D tidak tampil)'); }
+    catch (e) { gl.set('warn', 'galat: ' + e.message); }
+
+    var mem = navigator.deviceMemory ? navigator.deviceMemory + ' GB RAM (perkiraan)' : 'tidak diketahui';
+    row('ok', 'Memori perangkat', mem).set('ok', mem);
+
+    var sw = row('run', 'Service worker', '');
+    if (!('serviceWorker' in navigator)) sw.set('warn', 'tidak didukung (tidak masalah, hanya tanpa cache offline)');
+    else { try { var regs = await navigator.serviceWorker.getRegistrations(); sw.set('ok', regs.length ? 'aktif (' + regs.length + ' pendaftaran). Bila ada versi lama yang menempel, buka situs dengan ?nosw' : 'belum terdaftar (normal pada kunjungan pertama)'); } catch (e) { sw.set('warn', e.message); } }
+
+    var idx = row('run', 'Versi situs yang disajikan', '');
+    try { var h = await (await fetch(base + 'index.html', { cache: 'no-store' })).text(); var m = h.match(/assets\/index-[^"']+\.js/); idx.set(m ? 'ok' : 'warn', m ? m[0] + ' — bila nama ini sama persis di PC dan HP, keduanya memakai build yang sama' : 'tidak ditemukan bundel (mungkin mode dev)'); } catch (e) { idx.set('warn', e.message); }
+
+    await checkAsset('Model kata (hand_mlp.json)', 'models/hand_mlp.json', 100000, false);
+    await checkAsset('Pose isyarat (sign_poses.json)', 'models/sign_poses.json', 100, false);
+    await checkAsset('Model tangan MediaPipe (hand_landmarker.task)', 'models/hand_landmarker.task', 1000000, true);
+    await checkAsset('WASM loader (vision_wasm_internal.js)', 'mediapipe/wasm/vision_wasm_internal.js', 50000, false);
+    var wbuf = await checkAsset('WASM MediaPipe (vision_wasm_internal.wasm)', 'mediapipe/wasm/vision_wasm_internal.wasm', 1000000, true);
+
+    var comp = row('run', 'Uji kompilasi WASM di perangkat ini', 'memakai berkas yang baru diunduh');
+    if (wbuf && typeof WebAssembly === 'object') {
+      try { var t1 = performance.now(); await WebAssembly.compile(wbuf); comp.set('ok', 'berhasil dalam ' + Math.round(performance.now() - t1) + ' ms'); }
+      catch (e) { comp.set('bad', 'GAGAL: ' + e.message + ' (memori HP kurang / browser terlalu tua)'); }
+    } else comp.set('warn', 'dilewati (WASM tidak terunduh)');
+
+    var cam = row('run', 'Uji izin kamera depan', 'akan meminta izin kamera');
+    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+      try { var s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false }); var st = s.getVideoTracks()[0].getSettings(); cam.set('ok', 'kamera menyala ' + st.width + '×' + st.height); s.getTracks().forEach(function (t) { t.stop(); }); }
+      catch (e) { cam.set('bad', e.name + ': ' + e.message + (e.name === 'NotAllowedError' ? ' — izinkan kamera di pengaturan situs browser' : '')); }
+    } else cam.set('bad', 'dilewati (API kamera tidak ada)');
+    var done = row('ok', 'Selesai', 'Salin hasil lalu kirim ke pengembang.'); done.set('ok', 'Selesai. Salin hasil lalu kirim ke pengembang.');
+  }
+  document.getElementById('go').onclick = run;
+  document.getElementById('copy').onclick = function () { var t = lines.join('\n'); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { alert('Hasil disalin'); }, function () { raw.scrollIntoView(); alert('Salin manual teks di bawah'); }); };
+  run();
+})();
+</script>
+</body>
+</html>
