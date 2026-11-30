@@ -82,7 +82,7 @@ export default function App() {
   const [recordedSec, setRecordedSec] = useState(0);
   const [lastResult, setLastResult] = useState(null);
   const [confirmed, setConfirmed] = useState([]);
-  const [sensitivity, setSensitivity] = useState('seimbang');
+  const [sensitivity] = useState('seimbang'); // ambang tetap: seimbang
   const [inferMs] = useState(0);
   const [mode, setMode] = useState('text');
   const [input, setInput] = useState('');
@@ -573,14 +573,6 @@ export default function App() {
               </div>
             </div>
           )}
-
-          <div className="sb-row">
-            <label className="sb-label" htmlFor="sensitivity">Ambang keyakinan</label>
-            <select id="sensitivity" className="sb-select" value={sensitivity} onChange={e => setSensitivity(e.target.value)}>
-              {Object.entries(SENSITIVITY_PRESETS).map(([key, p]) => <option key={key} value={key}>{p.label}</option>)}
-            </select>
-            <button type="button" className="sb-btn sb-btn--secondary sb-btn--compact" onClick={() => setConfirmed([])} disabled={!confirmed.length}>Hapus daftar</button>
-          </div>
 
           <div className="sb-tts">
             <div className="sb-tts__row">
