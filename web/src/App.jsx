@@ -630,7 +630,7 @@ export default function App() {
               <li><strong>SIBI → Indonesia:</strong> kamera mengenali pose tangan dan menampilkannya sebagai teks. Setiap pose dikenali sebagai satu kata; ini bukan terjemahan kalimat.</li>
             </ul>
             <h3>Privasi</h3>
-            <p>Gambar kamera diproses di peramban ini dan tidak dikirim ke server. Model deteksi tangan diunduh dari internet saat pertama dimuat.</p>
+            <p>Gambar kamera diproses di peramban ini dan tidak dikirim ke server. Model deteksi tangan sudah disertakan bersama web ini, sehingga tidak perlu mengunduh dari server lain.</p>
             <h3>Batasan saat ini</h3>
             <ul>
               <li>Peragaan isyarat hanya tersedia untuk kata yang sudah terverifikasi dengan SIBI di web Kementerian: <a className="sb-link" href="https://pkplk.kemendikdasmen.go.id/sibi/" target="_blank" rel="noopener noreferrer">https://pkplk.kemendikdasmen.go.id/sibi/</a> (jika kata yang Anda ketik belum tersedia, tombol "Cek kata yang tersedia" akan muncul).</li>

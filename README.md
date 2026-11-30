@@ -58,7 +58,7 @@ Kedua alur terpisah. Pose di `sign_poses.json` diturunkan dari foto dataset Sign
 | Ikon | lucide-react |
 | Pengujian | skrip `node` (11 suite) |
 
-Pemrosesan kamera dan model berjalan di perangkat pengguna; gambar kamera tidak dikirim ke server. Paket `@supabase/supabase-js` sudah disiapkan untuk pengembangan berikutnya, tetapi belum dipakai untuk menyimpan data.
+Pemrosesan kamera dan model berjalan di perangkat pengguna, dan model deteksi tangan disajikan dari web sendiri; gambar kamera tidak dikirim ke server. Paket `@supabase/supabase-js` sudah disiapkan untuk pengembangan berikutnya, tetapi belum dipakai untuk menyimpan data.
 
 ## Aksesibilitas
 
@@ -79,7 +79,7 @@ Pemrosesan kamera dan model berjalan di perangkat pengguna; gambar kamera tidak 
 - **Kosakata avatar:** 9 kata yang sudah diverifikasi (kamu, kasih, makan, mari, rumah, saya, sedang, siapa, terima). Kata lain ditandai "belum tersedia".
 - **Model kamera:** mengenali 25 kata, tetapi hanya **pose tangan statis**. Isyarat yang bergantung pada gerakan tidak dapat dijamin benar.
 - **Akurasi:** validasi 98,98% dan uji 95,20% pada data sendiri. Pembagian train/validasi/test memakai heuristik blok nomor foto, sehingga angka ini cenderung optimistis dan bukan akurasi di dunia nyata.
-- Model MediaPipe `.task` diunduh dari Google saat pemakaian pertama (perlu internet). Kamera dan mikrofon memerlukan HTTPS atau localhost, dan pengenalan suara bergantung pada dukungan browser.
+- Kamera dan mikrofon memerlukan HTTPS atau localhost, dan pengenalan suara bergantung pada dukungan browser. Model MediaPipe `hand_landmarker.task` disertakan di `web/public/models/` (Google hanya dipakai sebagai cadangan).
 
 ## Menjalankan di komputer sendiri
 
