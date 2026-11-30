@@ -601,14 +601,6 @@ export default function App() {
           {/[?&]debug\b/.test(location.search) && cameraOn && <pre ref={debugRef} className="sb-note" style={{ margin: 0, whiteSpace: 'pre-wrap', color: '#CFEAE5', fontSize: 12 }}>debug…</pre>}
           {cameraError && <p className="sb-stage__error" role="alert">{cameraError}</p>}
           {insecure && !cameraOn && <p className="sb-stage__error" role="alert">Halaman ini tidak memakai HTTPS, sehingga browser memblokir kamera. Buka lewat alamat https://.</p>}
-          <div className="sb-chips" aria-label="Status mesin pengenalan">
-            <span className={`sb-chip ${detectorState === 'ready' ? 'sb-chip--done' : ''}`}>
-              Detektor tangan · {detectorState === 'ready' ? `siap (${detectorNote})` : detectorState === 'error' ? 'gagal' : 'memuat…'}
-            </span>
-            <span className={`sb-chip ${modelState === 'ready' ? 'sb-chip--done' : ''}`}>
-              Model kata · {modelState === 'ready' ? `siap (${modelNote})` : modelState === 'error' ? 'gagal' : 'memuat…'}
-            </span>
-          </div>
           {(detectorState === 'error' || modelState === 'error') && (
             <p className="sb-stage__error" role="alert">
               {detectorState === 'error' ? `Detektor tangan gagal dimuat: ${detectorNote}. ` : ''}
