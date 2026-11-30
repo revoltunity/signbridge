@@ -1,104 +1,76 @@
-/* SignBridge — tambahan khusus aplikasi di atas signbridge-style.css (token + komponen arah A "Tenang").
-   File ini hanya menata elemen yang tidak dicakup file gaya tersebut. */
+import { FilesetResolver, HandLandmarker } from '@mediapipe/tasks-vision';
 
-*, *::before, *::after { box-sizing: border-box; }
-h1, h2, h3, p { margin: 0; }
-button, textarea, select { font: inherit; }
-[hidden] { display: none !important; }
+// WASM dan model .task disajikan lokal (public/mediapipe/wasm dan public/models) agar tidak perlu unduhan dari luar.
+// Google hanya dipakai sebagai cadangan bila berkas lokal gagal dimuat.
+const BASE = import.meta.env?.BASE_URL ?? '/';
+const WASM_ROOT = `${BASE}mediapipe/wasm`;
+const GOOGLE_MODEL_URL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
+// Di HP/tablet CPU lebih stabil (GPU di sebagian peramban seluler error saat berjalan); di desktop GPU dulu.
+const IS_TOUCH_SMALL = typeof window !== 'undefined' && (navigator.maxTouchPoints || 0) > 0 && !!window.matchMedia?.('(max-width: 900px)').matches;
+const DELEGATE_ORDER = IS_TOUCH_SMALL ? ['CPU', 'GPU'] : ['GPU', 'CPU'];
+const MODEL_URLS = [`${BASE}models/hand_landmarker.task`, GOOGLE_MODEL_URL];
 
-.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+let hand = null, initPromise = null, lastTs = -1, epoch = 0;
+let latestHandFrame = null;
 
-/* Header */
-.sb-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px; }
-.sb-logo { display: flex; align-items: center; gap: 10px; font: 700 22px var(--sb-font); letter-spacing: -.01em; }
-.sb-logo__mark { width: 28px; height: 28px; border-radius: 9px; background: var(--sb-teal); position: relative; }
-.sb-logo__mark::after { content: ''; position: absolute; left: 7px; right: 7px; top: 13px; height: 3px; border-radius: 2px; background: #fff; }
-.sb-header__actions { display: flex; gap: 8px; flex-wrap: wrap; }
-@media (max-width: 900px) { .sb-header { flex-direction: column; align-items: stretch; } .sb-tabs { width: 100%; } .sb-tab { flex: 1; } .sb-header__actions { justify-content: flex-end; } }
+/** Frame 3D terbaru untuk avatar; dibaca langsung dari render loop Three.js. */
+export function getLatestHandFrame() { return latestHandFrame; }
 
-/* Tombol: varian tambahan */
-.sb-btn--compact { padding: 10px 16px; font-size: 14px; }
-.sb-btn--block { width: 100%; }
-.sb-btn--icon { padding: 0; width: var(--sb-tap); }
-.sb-btn--solid-on-stage { background: var(--sb-teal-mid); border-color: transparent; color: #04211d; }
-
-/* Kartu */
-.sb-title { font: 700 24px/1.25 var(--sb-font); margin-bottom: 4px; }
-.sb-field { display: flex; flex-direction: column; gap: 8px; }
-.sb-note--gap { margin-top: 10px; }
-.sb-chips--gap { margin-top: 8px; }
-.sb-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
-.sb-select { min-height: var(--sb-tap); padding: 8px 14px; border: 1px solid var(--sb-line-strong); border-radius: var(--sb-radius-btn); background: var(--sb-field); color: var(--sb-ink); font: 500 15px var(--sb-font); }
-.sb-input:focus-visible, .sb-select:focus-visible { outline: 3px solid var(--sb-teal-mid); outline-offset: 2px; }
-.sb-btn--listen.is-shown { display: inline-flex; }
-
-/* Hasil pengenalan */
-.sb-result { display: flex; flex-direction: column; gap: 6px; min-height: 96px; }
-.sb-result__text { font: 700 clamp(28px, 4vw, 40px)/1.15 var(--sb-font); color: var(--sb-ink); }
-.sb-result__text--quiet { color: var(--sb-muted); font-weight: 600; }
-
-/* Panggung */
-.sb-stage__top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-.sb-stage__actions { display: flex; gap: 10px; flex-wrap: wrap; }
-.sb-stage__area--fill { border: 0; padding: 0; overflow: hidden; align-items: stretch; justify-content: stretch; min-height: 320px; }
-.sb-stage__area--fill > div { flex: 1; width: 100%; }
-.sb-stage__area--camera { position: relative; aspect-ratio: 16 / 9; flex: none; min-height: 0; overflow: hidden; padding: 0; text-align: center; }
-.sb-stage__area--camera video, .landmark-overlay { position: absolute; inset: 0; width: 100%; height: 100%; transform: scaleX(-1); }
-.sb-stage__area--camera video { object-fit: cover; border-radius: 16px; }
-.landmark-overlay { pointer-events: none; }
-.sb-stage__error { padding: 10px 14px; border: 1px solid #E5A29A; border-radius: var(--sb-radius-btn); background: rgba(229, 162, 154, .12); color: #FFD9D4; font-size: 14px; font-weight: 600; }
-
-/* Status */
-.sb-status { font-size: 14px; font-weight: 600; color: var(--sb-teal-dark); background: var(--sb-teal-soft); border-radius: var(--sb-radius-btn); padding: 12px 16px; }
-
-/* Dialog */
-.sb-overlay { position: fixed; inset: 0; z-index: 50; background: rgba(15, 42, 38, .55); display: flex; align-items: flex-start; justify-content: center; padding: 24px 16px; overflow-y: auto; }
-.sb-modal { background: var(--sb-surface); color: var(--sb-ink); border-radius: var(--sb-radius-card); box-shadow: var(--sb-shadow-card); width: 100%; max-width: 44rem; padding: 28px; display: flex; flex-direction: column; gap: 14px; line-height: 1.55; }
-.sb-modal h3 { margin: 6px 0 0; font: 700 16px var(--sb-font); }
-.sb-modal ul { margin: 0; padding-left: 1.2rem; display: grid; gap: 6px; }
-.sb-modal__head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
-.sb-callout { padding: 12px 16px; border-radius: var(--sb-radius-btn); background: var(--sb-teal-soft); color: var(--sb-teal-dark); }
-.sb-chip { text-transform: capitalize; }
-
-@media (max-width: 900px) { .sb-card, .sb-stage { padding: 20px; } .sb-modal { padding: 20px; } }
-
-/* Perluas area sentuh saklar ke 44px tanpa mengubah ukuran visualnya */
-.sb-switch::before { content: ''; position: absolute; inset: -7px -4px; }
-
-/* Gelombang suara: tinggi tiap batang mengikuti level mikrofon (--l diisi dari JS, 0–1) */
-.sb-wave i:nth-child(n) { height: 30px; transform: scaleY(calc(.14 + var(--l, 0) * .86)); transform-origin: center; animation: none; transition: transform 70ms linear; }
-@media (prefers-reduced-motion: reduce) { .sb-wave i:nth-child(n) { transition: none; } }
-
-/* Keterangan kata belum tersedia + tombol cek daftar */
-.sb-missing { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 10px; }
-
-/* ===== Tata letak satu layar (tanpa scroll halaman di desktop) ===== */
-.sb-header__actions { margin-left: auto; }
-.sb-status { padding: 8px 14px; }
-
-@media (min-width: 901px) {
-  .sb-page { height: 100dvh; min-height: 0; padding: 16px 32px; gap: 14px; overflow: hidden; }
-  .sb-grid { min-height: 0; grid-template-rows: minmax(0, 1fr); gap: 20px; }
-  .sb-card { padding: 24px; gap: 16px; min-height: 0; overflow-y: auto; }
-  .sb-stage { padding: 20px; gap: 14px; min-height: 0; overflow: hidden; }
-  /* Panggung avatar mengisi sisa tinggi; kanvas 3D mengikuti ukuran area (tinggi inline 380px ditimpa) */
-  .sb-stage__area--fill { position: relative; flex: 1 1 0; min-height: 160px; }
-  .sb-stage__area--fill > div { position: absolute !important; inset: 0; width: 100%; height: 100% !important; }
-  /* Kamera: tetap 16:9 (agar landmark sejajar), lebarnya dibatasi oleh tinggi layar */
-  .sb-stage__area--camera { width: min(100%, calc((100dvh - 350px) * var(--ar, 1.7778))); margin-inline: auto; }
-}
-@media (max-width: 900px) {
-  .sb-page { height: auto; min-height: 100dvh; padding: 16px; }
+export async function initializeHandExtractor() {
+  if (hand) return { status: 'ready', delegate: 'ready' };
+  if (initPromise) return initPromise;
+  const myEpoch = epoch;
+  initPromise = (async () => {
+    try {
+      const vision = await FilesetResolver.forVisionTasks(WASM_ROOT);
+      let h = null, used = null, lastError = null;
+      outer: for (const modelAssetPath of MODEL_URLS) {
+        for (const delegate of DELEGATE_ORDER) {
+          try {
+            h = await HandLandmarker.createFromOptions(vision, {
+              baseOptions: { modelAssetPath, delegate }, runningMode: 'VIDEO', numHands: 2,
+              minHandDetectionConfidence: 0.3, minHandPresenceConfidence: 0.3, minTrackingConfidence: 0.3
+            });
+            used = delegate; break outer;
+          } catch (error) { h?.close(); h = null; lastError = error; }
+        }
+      }
+      if (!h) throw lastError || new Error('Model tangan gagal dimuat');
+      if (myEpoch !== epoch) { h.close(); return { status: 'cancelled' }; }
+      hand = h;
+      return { status: 'ready', delegate: used };
+    } catch (error) {
+      if (myEpoch === epoch) initPromise = null;
+      return { status: 'error', message: error?.message || 'kesalahan tidak diketahui' };
+    }
+  })();
+  return initPromise;
 }
 
-/* Tab SIBI → Indonesia: kamera di kiri (di HP: paling atas), jadi kolom kamera yang lebih lebar */
-@media (min-width: 901px) { #panel-camera.sb-grid { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); } }
-
-/* Tautan di dalam teks (dialog Tentang) */
-.sb-link { color: #1D4ED8; text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
-.sb-link:hover { color: #1E40AF; }
-
-/* HP: pratinjau kamera mengikuti rasio asli (potret), tingginya dibatasi agar tombol tetap terjangkau */
-@media (max-width: 900px) {
-  .sb-stage__area--camera { width: min(100%, calc(62dvh * var(--ar, 1.7778))); margin-inline: auto; }
+/** Satu frame. timestampMs harus naik monoton. */
+export function extractHands(video, timestampMs) {
+  if (!hand) return { status: 'not_ready' };
+  if (!video || video.readyState < 2 || !video.videoWidth) return { status: 'waiting' };
+  const ts = Math.max(timestampMs, lastTs + 1); lastTs = ts;
+  try {
+    const detection = hand.detectForVideo(video, ts);
+    const hands = detection.landmarks || [];
+    const worldHands = (detection.worldLandmarks || []).map((points, index) => ({
+      landmarks: points,
+      handedness: detection.handednesses?.[index]?.[0]?.categoryName ?? null,
+      score: detection.handednesses?.[index]?.[0]?.score ?? null,
+    }));
+    latestHandFrame = {
+      timestampMs: ts,
+      receivedAt: (typeof performance !== 'undefined' ? performance.now() : Date.now()),
+      worldHands,
+      hasHand: hands.length > 0,
+    };
+    return {
+      status: 'ok', hands, worldHands, handCount: hands.length,
+      hasHand: hands.length > 0, width: video.videoWidth, height: video.videoHeight,
+    };
+  } catch (error) { return { status: 'error', message: error?.message || 'kesalahan frame' }; }
 }
+
+export function closeHandExtractor() { epoch += 1; hand?.close(); hand = null; initPromise = null; lastTs = -1; latestHandFrame = null; }

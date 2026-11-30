@@ -5,6 +5,9 @@ import { FilesetResolver, HandLandmarker } from '@mediapipe/tasks-vision';
 const BASE = import.meta.env?.BASE_URL ?? '/';
 const WASM_ROOT = `${BASE}mediapipe/wasm`;
 const GOOGLE_MODEL_URL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
+// Di HP/tablet CPU lebih stabil (GPU di sebagian peramban seluler error saat berjalan); di desktop GPU dulu.
+const IS_TOUCH_SMALL = typeof window !== 'undefined' && (navigator.maxTouchPoints || 0) > 0 && !!window.matchMedia?.('(max-width: 900px)').matches;
+const DELEGATE_ORDER = IS_TOUCH_SMALL ? ['CPU', 'GPU'] : ['GPU', 'CPU'];
 const MODEL_URLS = [`${BASE}models/hand_landmarker.task`, GOOGLE_MODEL_URL];
 
 let hand = null, initPromise = null, lastTs = -1, epoch = 0;
@@ -22,7 +25,7 @@ export async function initializeHandExtractor() {
       const vision = await FilesetResolver.forVisionTasks(WASM_ROOT);
       let h = null, used = null, lastError = null;
       outer: for (const modelAssetPath of MODEL_URLS) {
-        for (const delegate of ['GPU', 'CPU']) {
+        for (const delegate of DELEGATE_ORDER) {
           try {
             h = await HandLandmarker.createFromOptions(vision, {
               baseOptions: { modelAssetPath, delegate }, runningMode: 'VIDEO', numHands: 2,

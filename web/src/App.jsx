@@ -91,6 +91,8 @@ export default function App() {
   const [cameraOn, setCameraOn] = useState(false);
   const [cameraError, setCameraError] = useState('');
   const [videoAspect, setVideoAspect] = useState(0);
+  const [diag, setDiag] = useState('');
+  const [frameError, setFrameError] = useState('');
   const [status, setStatus] = useState('');
   const [aboutOpen, setAboutOpen] = useState(false);
   const [wordsOpen, setWordsOpen] = useState(false);
@@ -255,6 +257,9 @@ export default function App() {
 
       let lastT = -1;
       let lastUi = 0;
+      let frames = 0;
+      let fpsT = performance.now();
+      let errCount = 0;
       let lastVideoTime = -1;
       const onFrame = (nowMs, metadata) => {
         if (cancelled) return;
@@ -267,6 +272,19 @@ export default function App() {
         }
 
         const result = extractHands(video, nowMs);
+        if (result.status === 'ok' || result.status === 'error') frames += 1;
+        if (result.status === 'error') {
+          errCount += 1;
+          if (errCount === 5) setFrameError(result.message || 'kesalahan frame');
+        } else if (result.status === 'ok') {
+          errCount = 0;
+        }
+        const nowPerf = performance.now();
+        if (nowPerf - fpsT >= 1000) {
+          setDiag(`${detResult.delegate || '?'} · ${video.videoWidth}×${video.videoHeight} · ${frames} fps`);
+          frames = 0;
+          fpsT = nowPerf;
+        }
         if (result.status === 'ok') {
           let t = (metadata?.captureTime ?? nowMs) / 1000;
           if (t <= lastT) t = lastT + 0.001;
@@ -363,6 +381,8 @@ export default function App() {
   const startCamera = async () => {
     if (cameraOn) return;
     setCameraError('');
+    setFrameError('');
+    setDiag('');
     setHandCount(0);
     setLastResult(null);
     setConfirmed([]);
@@ -403,6 +423,8 @@ export default function App() {
     if (canvas) canvas.getContext('2d')?.clearRect(0, 0, canvas.width, canvas.height);
     setCameraOn(false);
     setVideoAspect(0);
+    setDiag('');
+    setFrameError('');
     setHandCount(0);
     setPhase('idle');
     setRecordedSec(0);
@@ -433,6 +455,12 @@ export default function App() {
   const phaseText = phase === 'recording'
     ? `${PHASE_TEXT.recording} (${recordedSec.toFixed(1)} dtk)`
     : PHASE_TEXT[phase];
+
+  // Status singkat di atas gambar kamera agar proses dan hasil terlihat di HP tanpa scroll.
+  const hudPhase = phase === 'recording' ? `Membaca pose… ${recordedSec.toFixed(1)} dtk`
+    : phase === 'classifying' ? 'Mengenali isyarat…'
+    : phase === 'release' ? 'Turunkan tangan dulu'
+    : handCount > 0 ? 'Tangan terdeteksi' : 'Angkat tangan ke kamera';
 
   const wordChips = (signResult?.words || []).filter(w => w.status !== 'punctuation');
   const missingWords = wordChips.filter(w => w.status !== 'available');
@@ -548,10 +576,18 @@ export default function App() {
           </div>
           <div className="sb-stage__area sb-stage__area--camera" style={videoAspect ? { '--ar': videoAspect, aspectRatio: String(videoAspect) } : undefined}>
             {cameraOn
-              ? <><video ref={videoRef} autoPlay muted playsInline aria-label="Pratinjau kamera" /><canvas ref={canvasRef} className="landmark-overlay" aria-hidden="true" /></>
+              ? <><video ref={videoRef} autoPlay muted playsInline aria-label="Pratinjau kamera" /><canvas ref={canvasRef} className="landmark-overlay" aria-hidden="true" />
+                {recognizerReady && (
+                  <div className="sb-hud" aria-hidden="true">
+                    <span className="sb-hud__phase">{hudPhase}</span>
+                    {lastResult?.status === 'confirmed' && !lastResult.duplicate && <strong className="sb-hud__word">{lastResult.label}</strong>}
+                  </div>
+                )}</>
               : <span>Kamera belum menyala</span>}
           </div>
           {cameraError && <p className="sb-stage__error" role="alert">{cameraError}</p>}
+          {cameraOn && frameError && <p className="sb-stage__error" role="alert">Deteksi tangan bermasalah: {frameError}. Matikan dan nyalakan kamera lagi.</p>}
+          {cameraOn && diag && <p className="sb-stage__diag">{diag}</p>}
           {cameraOn && (detectorState === 'error' || modelState === 'error') && (
             <p className="sb-stage__error" role="alert">
               {detectorState === 'error' ? `Detektor tangan gagal dimuat: ${detectorNote}. ` : ''}
