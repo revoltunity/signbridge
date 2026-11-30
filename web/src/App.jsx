@@ -1,15 +1,19 @@
 import { translateTextToSigns, VERIFIED_SIGNS } from './lib/signText';
-import Hand3D from './components/Hand3D';
 import { createSignPlayer, parsePoses } from './lib/signPlayback';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Camera, Info, List, Mic, Volume2, X } from 'lucide-react';
 import { isSupabaseConfigured } from './lib/supabase';
 import { createSpeechRecognition, speakIndonesian } from './lib/speech';
 import { startMicMeter } from './lib/micLevel';
-import { initializeHandExtractor, extractHands, closeHandExtractor } from './lib/recognition/handExtractor';
-import { loadMlpModel } from './lib/recognition/handMlp';
+import { extractHands, closeHandExtractor, resetHandExtractor } from './lib/recognition/handExtractor';
+import { warmUpRecognizer, resetWarmUp } from './lib/recognition/warmup';
 import { createStaticEngine } from './lib/recognition/staticEngine';
 import { SENSITIVITY_PRESETS } from './lib/recognition/config';
+
+// Avatar 3D (three.js + GLB 20 MB) dimuat malas dan baru setelah detektor/model kata siap, agar unduhan
+// pengenalan tidak berebut bandwidth dengan avatar di HP.
+const Hand3D = lazy(() => import('./components/Hand3D'));
+const BASE = import.meta.env?.BASE_URL ?? '/';
 
 // Hanya kata yang sudah diverifikasi pengguna terhadap SIBI web Kementerian.
 const REGISTERED_WORDS = Object.keys(VERIFIED_SIGNS);
@@ -90,9 +94,9 @@ export default function App() {
   const [listening, setListening] = useState(false);
   const [cameraOn, setCameraOn] = useState(false);
   const [cameraError, setCameraError] = useState('');
+  const [stageEnabled, setStageEnabled] = useState(false);
+  const insecure = typeof window !== 'undefined' && window.isSecureContext === false;
   const [videoAspect, setVideoAspect] = useState(0);
-  const [diag, setDiag] = useState('');
-  const [frameError, setFrameError] = useState('');
   const [status, setStatus] = useState('');
   const [aboutOpen, setAboutOpen] = useState(false);
   const [wordsOpen, setWordsOpen] = useState(false);
@@ -128,12 +132,36 @@ export default function App() {
     meterTokenRef.current += 1;
     meterStopRef.current?.();
     closeHandExtractor();
+    resetWarmUp();
     window.speechSynthesis?.cancel();
   }, []);
 
+  // Muat detektor tangan + model kata SEKALI saat halaman dibuka (bukan saat kamera dinyalakan).
+  const runWarmUp = useCallback(() => {
+    let active = true;
+    setDetectorState('loading'); setModelState('loading'); setDetectorNote(''); setModelNote('');
+    warmUpRecognizer(BASE).then(({ detector, model }) => {
+      if (!active || detector.status === 'cancelled') return;
+      if (detector.status === 'ready') { setDetectorState('ready'); setDetectorNote(detector.delegate === 'CPU' ? 'CPU' : 'GPU'); }
+      else { setDetectorState('error'); setDetectorNote(detector.message || 'gagal'); }
+      if (model.status === 'ready') { setModelState('ready'); setModelNote(`${model.value.classes.length} kata`); }
+      else { setModelState('error'); setModelNote(model.message || 'gagal'); }
+      setStageEnabled(true);
+    });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    const stop = runWarmUp();
+    const timer = window.setTimeout(() => setStageEnabled(true), 12000);   // jangan tahan avatar selamanya bila jaringan lambat
+    return () => { stop(); window.clearTimeout(timer); };
+  }, [runWarmUp]);
+
+  const retryModels = () => { resetWarmUp(); runWarmUp(); };
+
   useEffect(() => {
     let active = true;
-    fetch('/models/sign_poses.json').then(r => r.json()).then(json => {
+    fetch(`${BASE}models/sign_poses.json`).then(r => r.json()).then(json => {
       if (!active) return;
       parsePoses(json).forEach((v, k) => player.poses.set(k, v));
       setPosesReady(true);
@@ -189,19 +217,11 @@ export default function App() {
       video.onloadedmetadata = syncAspect;
       video.onresize = syncAspect;
 
-      setDetectorState('loading');
-      setModelState('loading');
       setStatus('Memuat detektor tangan dan model kata…');
 
-      const [det, mdl] = await Promise.allSettled([
-        initializeHandExtractor(),
-        loadMlpModel(import.meta.env?.BASE_URL ?? '/')
-      ]);
-      if (cancelled) return;
-
-      const detResult = det.status === 'fulfilled'
-        ? det.value
-        : { status: 'error', message: det.reason?.message };
+      // Biasanya sudah selesai sejak halaman dibuka (warm-up bersama); hanya menunggu bila masih berjalan.
+      const { detector: detResult, model: mdl } = await warmUpRecognizer(BASE);
+      if (cancelled || detResult.status === 'cancelled') return;
 
       if (detResult.status !== 'ready') {
         setDetectorState('error');
@@ -211,16 +231,16 @@ export default function App() {
         setDetectorNote(detResult.delegate === 'CPU' ? 'CPU' : 'GPU');
       }
 
-      if (mdl.status !== 'fulfilled') {
+      if (mdl.status !== 'ready') {
         setModelState('error');
-        setModelNote(mdl.reason?.message || 'gagal');
+        setModelNote(mdl.message || 'gagal');
       } else {
         setModelState('ready');
         setModelNote(`${mdl.value.classes.length} kata`);
       }
 
-      if (detResult.status !== 'ready' || mdl.status !== 'fulfilled') {
-        setStatus('Komponen pengenalan belum siap. Matikan lalu nyalakan kamera untuk mencoba lagi.');
+      if (detResult.status !== 'ready' || mdl.status !== 'ready') {
+        setStatus('Komponen pengenalan belum siap. Tekan "Coba muat ulang model".');
         return;
       }
 
@@ -257,9 +277,6 @@ export default function App() {
 
       let lastT = -1;
       let lastUi = 0;
-      let frames = 0;
-      let fpsT = performance.now();
-      let errCount = 0;
       let lastVideoTime = -1;
       const onFrame = (nowMs, metadata) => {
         if (cancelled) return;
@@ -272,19 +289,6 @@ export default function App() {
         }
 
         const result = extractHands(video, nowMs);
-        if (result.status === 'ok' || result.status === 'error') frames += 1;
-        if (result.status === 'error') {
-          errCount += 1;
-          if (errCount === 5) setFrameError(result.message || 'kesalahan frame');
-        } else if (result.status === 'ok') {
-          errCount = 0;
-        }
-        const nowPerf = performance.now();
-        if (nowPerf - fpsT >= 1000) {
-          setDiag(`${detResult.delegate || '?'} · ${video.videoWidth}×${video.videoHeight} · ${frames} fps`);
-          frames = 0;
-          fpsT = nowPerf;
-        }
         if (result.status === 'ok') {
           let t = (metadata?.captureTime ?? nowMs) / 1000;
           if (t <= lastT) t = lastT + 0.001;
@@ -381,17 +385,13 @@ export default function App() {
   const startCamera = async () => {
     if (cameraOn) return;
     setCameraError('');
-    setFrameError('');
-    setDiag('');
     setHandCount(0);
     setLastResult(null);
     setConfirmed([]);
     setPhase('idle');
-    setDetectorState('off');
-    setModelState('off');
 
     if (!navigator.mediaDevices?.getUserMedia) {
-      setCameraError('Akses kamera memerlukan HTTPS atau localhost.');
+      setCameraError('Kamera hanya dapat dipakai lewat HTTPS (atau localhost). Buka situs lewat alamat https://.');
       return;
     }
 
@@ -423,15 +423,11 @@ export default function App() {
     if (canvas) canvas.getContext('2d')?.clearRect(0, 0, canvas.width, canvas.height);
     setCameraOn(false);
     setVideoAspect(0);
-    setDiag('');
-    setFrameError('');
     setHandCount(0);
     setPhase('idle');
     setRecordedSec(0);
-    setDetectorState('off');
-    setModelState('off');
     setStatus('Kamera dimatikan.');
-    closeHandExtractor();
+    resetHandExtractor();   // model tetap termuat: menyalakan kamera lagi langsung siap
   };
 
   const translateText = () => {
@@ -455,12 +451,6 @@ export default function App() {
   const phaseText = phase === 'recording'
     ? `${PHASE_TEXT.recording} (${recordedSec.toFixed(1)} dtk)`
     : PHASE_TEXT[phase];
-
-  // Status singkat di atas gambar kamera agar proses dan hasil terlihat di HP tanpa scroll.
-  const hudPhase = phase === 'recording' ? `Membaca pose… ${recordedSec.toFixed(1)} dtk`
-    : phase === 'classifying' ? 'Mengenali isyarat…'
-    : phase === 'release' ? 'Turunkan tangan dulu'
-    : handCount > 0 ? 'Tangan terdeteksi' : 'Angkat tangan ke kamera';
 
   const wordChips = (signResult?.words || []).filter(w => w.status !== 'punctuation');
   const missingWords = wordChips.filter(w => w.status !== 'available');
@@ -543,7 +533,9 @@ export default function App() {
             <span className="sb-pill" role="status">{signCaption || 'Menunggu teks'}</span>
           </div>
           <div className="sb-stage__area sb-stage__area--fill">
-            <Hand3D player={player} caption="" />
+            {stageEnabled
+              ? <Suspense fallback={<span>Memuat model tangan…</span>}><Hand3D player={player} caption="" /></Suspense>
+              : <span>Menyiapkan pengenalan isyarat…</span>}
           </div>
           {playableWords.length > 0 && (
             <div className="sb-chips">
@@ -576,23 +568,24 @@ export default function App() {
           </div>
           <div className="sb-stage__area sb-stage__area--camera" style={videoAspect ? { '--ar': videoAspect, aspectRatio: String(videoAspect) } : undefined}>
             {cameraOn
-              ? <><video ref={videoRef} autoPlay muted playsInline aria-label="Pratinjau kamera" /><canvas ref={canvasRef} className="landmark-overlay" aria-hidden="true" />
-                {recognizerReady && (
-                  <div className="sb-hud" aria-hidden="true">
-                    <span className="sb-hud__phase">{hudPhase}</span>
-                    {lastResult?.status === 'confirmed' && !lastResult.duplicate && <strong className="sb-hud__word">{lastResult.label}</strong>}
-                  </div>
-                )}</>
+              ? <><video ref={videoRef} autoPlay muted playsInline aria-label="Pratinjau kamera" /><canvas ref={canvasRef} className="landmark-overlay" aria-hidden="true" /></>
               : <span>Kamera belum menyala</span>}
           </div>
           {cameraError && <p className="sb-stage__error" role="alert">{cameraError}</p>}
-          {cameraOn && frameError && <p className="sb-stage__error" role="alert">Deteksi tangan bermasalah: {frameError}. Matikan dan nyalakan kamera lagi.</p>}
-          {cameraOn && diag && <p className="sb-stage__diag">{diag}</p>}
-          {cameraOn && (detectorState === 'error' || modelState === 'error') && (
+          {insecure && !cameraOn && <p className="sb-stage__error" role="alert">Halaman ini tidak memakai HTTPS, sehingga browser memblokir kamera. Buka lewat alamat https://.</p>}
+          <div className="sb-chips" aria-label="Status mesin pengenalan">
+            <span className={`sb-chip ${detectorState === 'ready' ? 'sb-chip--done' : ''}`}>
+              Detektor tangan · {detectorState === 'ready' ? `siap (${detectorNote})` : detectorState === 'error' ? 'gagal' : 'memuat…'}
+            </span>
+            <span className={`sb-chip ${modelState === 'ready' ? 'sb-chip--done' : ''}`}>
+              Model kata · {modelState === 'ready' ? `siap (${modelNote})` : modelState === 'error' ? 'gagal' : 'memuat…'}
+            </span>
+          </div>
+          {(detectorState === 'error' || modelState === 'error') && (
             <p className="sb-stage__error" role="alert">
               {detectorState === 'error' ? `Detektor tangan gagal dimuat: ${detectorNote}. ` : ''}
               {modelState === 'error' ? `Model kata gagal dimuat: ${modelNote}. ` : ''}
-              Periksa koneksi internet, lalu matikan dan nyalakan kamera lagi.
+              <button type="button" className="sb-btn sb-btn--on-stage sb-btn--compact" onClick={retryModels}>Coba muat ulang model</button>
             </p>
           )}
           <div className="sb-stage__actions">

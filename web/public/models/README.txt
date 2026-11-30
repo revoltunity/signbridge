@@ -9,4 +9,5 @@ boneMap.json                  Pemetaan 21 landmark MediaPipe ke tulang GLB tanga
 signbridge_upperbody.glb      Avatar upper body. Hanya dipakai halaman dev upperbody-preview.html (src/upperbody-preview.jsx).
 upperbody_boneMap.json        Pemetaan tulang avatar upper body. Hanya untuk upperbody-preview.html.
 
-Model detektor tangan MediaPipe (hand_landmarker.task) diunduh dari Google saat runtime; salinan lokalnya ada di ml/landmark_mlp/.
+hand_landmarker.task             Model detektor tangan MediaPipe, disajikan dari situs ini (bukan dari Google). Dimuat src/lib/recognition/mediapipeAssets.js.
+../mediapipe/wasm/               WASM MediaPipe (vision_wasm_internal.js/.wasm wajib; versi *_module_* tidak dipakai). Disajikan lokal; CDN hanya cadangan terakhir.

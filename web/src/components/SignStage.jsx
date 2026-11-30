@@ -96,4 +96,3 @@ export default function SignStage({ player, caption = '', height = 380 }) {
   );
 }
 
-useGLTF.preload(MODEL_URL);
