@@ -8,8 +8,9 @@ import { buildRigData, solveHandPose, updatePalmPivot } from '../lib/handAvatarR
 import { getHandSlots } from '../lib/handSlots.js';
 import { HandPoseFilter } from '../lib/handPoseFilter.js';
 
-const MODEL_URL = '/models/hand_anatomical_baked.glb';
-const BONE_MAP_URL = '/models/boneMap.json';
+const BASE = import.meta.env?.BASE_URL ?? '/';
+const MODEL_URL = `${BASE}models/hand_anatomical_baked.glb`;
+const BONE_MAP_URL = `${BASE}models/boneMap.json`;
 const noop = () => {};
 // A detection frame older than this is treated as "no hand" (camera stopped / hand lost).
 const STALE_MS = 350;

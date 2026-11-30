@@ -75,7 +75,7 @@ export function validateMlpModel(model) {
 export async function loadMlpModel(base = '/') {
   const root = base.endsWith('/') ? base : `${base}/`;
   const res = await fetch(`${root}models/hand_mlp.json`, { cache: 'no-cache' });
-  if (!res.ok) throw new Error('Model 25 kata belum tersedia. Jalankan train.py dan pastikan hand_mlp.json ada di web/public/models/.');
+  if (!res.ok) throw new Error('Model 9 kata belum tersedia. Jalankan train.py dan pastikan hand_mlp.json ada di web/public/models/.');
   const model = validateMlpModel(await res.json());
   if (model.classes.length !== 25) throw new Error(`Model harus berisi 25 kelas kata, ditemukan ${model.classes.length}.`);
   if (new Set(model.classes).size !== 25) throw new Error('Nama kelas model harus unik.');

@@ -15,6 +15,18 @@ export const CDN_WASM = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.
 export const CDN_MODEL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
 export const MIN_MODEL_BYTES = 1_000_000;   // model asli ±7,8 MB; HTML 404 / halaman captive portal jauh lebih kecil
 
+/**
+ * GPU delegate MediaPipe di HP sering "berhasil dibuat" tetapi tidak pernah mengeluarkan landmark (tanpa error), apalagi bila
+ * WebGL juga dipakai avatar 3D. Hasilnya: kamera tampil, garis tangan tidak. CPU (WASM) lambat sedikit tetapi andal.
+ * Maka HP/tablet default CPU; desktop default GPU. Paksa lewat ?cpu atau ?gpu di URL.
+ */
+export function shouldForceCpu({ search = '', userAgent = '', coarsePointer = false, maxTouchPoints = 0, platform = '' } = {}) {
+  if (/[?&]cpu\b/.test(search)) return true;
+  if (/[?&]gpu\b/.test(search)) return false;
+  const iPadOS = platform === 'MacIntel' && maxTouchPoints > 1;            // iPad modern mengaku Mac
+  return /Android|iPhone|iPad|iPod|Mobile|Silk/i.test(userAgent) || iPadOS || coarsePointer;
+}
+
 const join = (base, path) => `${base.endsWith('/') ? base : `${base}/`}${path}`;
 
 export function withTimeout(promise, ms, label = 'operasi') {

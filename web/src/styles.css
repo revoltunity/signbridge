@@ -102,3 +102,35 @@ button, textarea, select { font: inherit; }
 @media (max-width: 900px) {
   .sb-stage__area--camera { width: min(100%, calc(62dvh * var(--ar, 1.7778))); margin-inline: auto; }
 }
+
+/* ===== Responsif semua perangkat (HP kecil → tablet → desktop) ===== */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { overflow-x: clip; min-width: 320px; }
+img, video, canvas, svg { max-width: 100%; }
+.sb-page { min-height: 100vh; min-height: 100dvh; padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); padding-bottom: max(16px, env(safe-area-inset-bottom)); }
+@media (min-width: 901px) { .sb-page { padding-left: max(32px, env(safe-area-inset-left)); padding-right: max(32px, env(safe-area-inset-right)); } }
+.sb-result__text, .sb-note, .sb-status, .sb-chip { overflow-wrap: anywhere; }
+.sb-card, .sb-stage, .sb-grid > * { min-width: 0; }
+
+/* Tablet & HP */
+@media (max-width: 900px) {
+  .sb-stage__area--fill { min-height: clamp(260px, 72vw, 420px); }
+  .sb-title { font-size: 22px; }
+  .sb-btn, .sb-tab, .sb-select, .sb-voice { min-height: 48px; }          /* area sentuh nyaman */
+  .sb-stage__actions .sb-btn { flex: 1 1 140px; }
+}
+/* HP kecil (≤ 480px) */
+@media (max-width: 480px) {
+  .sb-page { gap: 16px; }
+  .sb-card, .sb-stage { padding: 16px; border-radius: 20px; }
+  .sb-logo { font-size: 20px; }
+  .sb-tab { padding: 10px 8px; font-size: 13px; }
+  .sb-input { font-size: 16px; }                                         /* ≥16px: iOS tidak zoom saat fokus */
+  .sb-modal { padding: 16px; }
+  .sb-row > * { flex: 1 1 100%; }
+}
+/* HP posisi landscape: panggung tidak boleh lebih tinggi dari layar */
+@media (max-height: 500px) and (orientation: landscape) {
+  .sb-stage__area--fill { min-height: 200px; }
+  .sb-stage__area--camera { width: min(100%, calc(70dvh * var(--ar, 1.7778))); }
+}

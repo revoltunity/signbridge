@@ -110,7 +110,7 @@ test('warm-up is shared (one load for many callers) and retries after a failure'
 
 test('debug switches ?cpu and ?nosw really match (regression: double-escaped \\\\b never matched)', () => {
   const grab = (file, name) => { const m = new RegExp(`/(\\[\\?&\\]${name}[^/]*)/`).exec(fs.readFileSync(new URL(file, import.meta.url), 'utf8')); assert.ok(m, `${name} regex tidak ditemukan`); return new RegExp(m[1]); };
-  const cpu = grab('../src/lib/recognition/handExtractor.js', 'cpu'), nosw = grab('../src/main.jsx', 'nosw');
+  const cpu = grab('../src/lib/recognition/mediapipeAssets.js', 'cpu'), nosw = grab('../src/main.jsx', 'nosw');
   assert.ok(cpu.test('?cpu') && cpu.test('?a=1&cpu') && !cpu.test('?cpuX'));
   assert.ok(nosw.test('?nosw') && nosw.test('?x=1&nosw') && !nosw.test('?noswitch'));
 });

@@ -1,11 +1,17 @@
 import { FilesetResolver, HandLandmarker } from '@mediapipe/tasks-vision';
-import { createDetectorInit } from './mediapipeAssets.js';
+import { createDetectorInit, shouldForceCpu } from './mediapipeAssets.js';
 
 // Tidak ada yang perlu diinstal di perangkat pengguna: kode MediaPipe ada di bundle JS, WASM dan model tangan
 // disajikan dari situs ini (public/mediapipe/wasm, public/models). CDN hanya cadangan terakhir.
 // Lihat mediapipeAssets.js untuk pemeriksaan berkas, batas waktu GPU, dan pesan galat yang jelas.
 const BASE = import.meta.env?.BASE_URL ?? '/';
-const forceCpu = typeof location !== 'undefined' && /[?&]cpu\b/.test(location.search);   // debug: tambahkan ?cpu ke URL
+const forceCpu = typeof location !== 'undefined' && shouldForceCpu({
+  search: location.search,
+  userAgent: navigator.userAgent || '',
+  platform: navigator.platform || '',
+  maxTouchPoints: navigator.maxTouchPoints || 0,
+  coarsePointer: !!window.matchMedia?.('(pointer: coarse)').matches,
+});   // HP default CPU; ?cpu / ?gpu di URL untuk memaksa
 
 let hand = null, initPromise = null, lastTs = -1, epoch = 0, lastInit = null;
 let latestHandFrame = null;

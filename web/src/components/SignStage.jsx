@@ -6,8 +6,9 @@ import { clone as cloneSkinnedScene } from 'three/addons/utils/SkeletonUtils.js'
 import { buildRigData, updatePalmPivot } from '../lib/handAvatarRig.js';
 import { restHandPose, solveHandBlend } from '../lib/signPlayback.js';
 
-const MODEL_URL = '/models/hand_anatomical_baked.glb';
-const BONE_MAP_URL = '/models/boneMap.json';
+const BASE = import.meta.env?.BASE_URL ?? '/';
+const MODEL_URL = `${BASE}models/hand_anatomical_baked.glb`;
+const BONE_MAP_URL = `${BASE}models/boneMap.json`;
 
 /**
  * One hand of the signer. The GLB has the chirality of a LEFT hand. The signer's right hand is the same model
@@ -56,11 +57,18 @@ function HandRig({ side, player, boneMap }) {
   );
 }
 
+// Layar sentuh (HP/tablet): OrbitControls memasang touch-action:none sehingga jari di atas avatar mengunci scroll halaman.
+// Kamera avatar tetap, jadi di layar sentuh kontrol tidak dipasang sama sekali.
+const isTouchScreen = () => typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches;
+
 function Stage({ player }) {
   const [boneMap, setBoneMap] = useState(null);
+  const [mapError, setMapError] = useState('');
   useEffect(() => {
     let active = true;
-    fetch(BONE_MAP_URL).then(r => r.json()).then(d => { if (active) setBoneMap(d); }).catch(() => {});
+    fetch(BONE_MAP_URL).then(r => { if (!r.ok) throw new Error(`boneMap.json (HTTP ${r.status})`); return r.json(); })
+      .then(d => { if (active) setBoneMap(d); })
+      .catch(error => { if (active) setMapError(error?.message || 'boneMap.json gagal dimuat'); });
     return () => { active = false; };
   }, []);
   return (
@@ -69,20 +77,30 @@ function Stage({ player }) {
       <hemisphereLight skyColor="#ffffff" groundColor="#8c7868" intensity={1.1} />
       <directionalLight position={[3, 6, 10]} intensity={2.2} />
       <directionalLight position={[-6, 2, 6]} intensity={0.8} />
+      {mapError && <Html center><span style={{ color: '#991b1b', fontWeight: 600 }}>{mapError}</span></Html>}
       {boneMap && <>
         <HandRig side="right" player={player} boneMap={boneMap} />
         <HandRig side="left" player={player} boneMap={boneMap} />
       </>}
-      <OrbitControls makeDefault enablePan={false} minDistance={55} maxDistance={160} target={[0, 0, 0]} />
+      {!isTouchScreen() && <OrbitControls makeDefault enablePan={false} minDistance={55} maxDistance={160} target={[0, 0, 0]} />}
     </>
   );
 }
 
-export default function SignStage({ player, caption = '', height = 380 }) {
+export default function SignStage({ player, caption = '', height = 380, onLost }) {
   return (
     <div style={{ position: 'relative', width: '100%', height, borderRadius: 18, overflow: 'hidden', background: 'linear-gradient(145deg, #f4eee8, #e7ded4)' }}>
       {/* Sudut pandang penonton: kamera di depan penanda isyarat. Tangan kanan penanda tampak di sisi kiri layar. */}
-      <Canvas camera={{ position: [0, 0, 82], fov: 34 }} dpr={[1, 1.75]} gl={{ antialias: true }}>
+      <Canvas
+        camera={{ position: [0, 0, 82], fov: 34 }}
+        dpr={[1, 1.5]}
+        gl={{ antialias: true, powerPreference: 'high-performance' }}
+        style={{ touchAction: 'pan-y' }}
+        onCreated={({ gl }) => {
+          // HP kadang membuang konteks WebGL (memori GPU habis). Beri tahu pengguna, jangan diam saja.
+          gl.domElement.addEventListener('webglcontextlost', event => { event.preventDefault(); onLost?.(); });
+        }}
+      >
         <Suspense fallback={<Html center><span style={{ color: '#334155' }}>Memuat model tangan…</span></Html>}>
           <Stage player={player} />
         </Suspense>

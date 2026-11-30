@@ -1,7 +1,7 @@
 /* SignBridge service worker: kunjungan kedua dan seterusnya memuat model dari cache perangkat (instan, tahan sinyal buruk).
  * Tidak ada yang perlu diinstal pengguna. Naikkan VERSION bila berkas non-hash (.glb/.task/.wasm) diganti tanpa ganti nama.
  * Matikan sementara: buka situs dengan ?nosw (mendaftarkan ulang tidak terjadi dan cache dihapus). */
-const VERSION = 'v1';
+const VERSION = 'v2';
 const CACHE = `signbridge-${VERSION}`;
 
 const CACHE_FIRST = /\.(wasm|task|glb|woff2?)$|\/assets\//;   // besar / bernama hash: tidak berubah tanpa ganti nama
@@ -18,21 +18,26 @@ self.addEventListener('activate', event => {
 });
 
 const cacheable = res => res && res.status === 200 && (res.type === 'basic' || res.type === 'default');
+// Berkas biner (.glb/.task/.wasm) TIDAK boleh berupa HTML: host dengan SPA fallback / captive portal menjawab 200 + HTML,
+// dan bila itu tersimpan, HP tidak akan pernah memuat model lagi (cache-first). Tolak HTML untuk semua selain navigasi.
+const isHtml = res => /text\/html/i.test(res.headers?.get?.('content-type') || '');
+const cacheableAsset = res => cacheable(res) && !isHtml(res);
 
 async function cacheFirst(request) {
   const cache = await caches.open(CACHE);
   const hit = await cache.match(request);
-  if (hit) return hit;
+  if (hit && !isHtml(hit)) return hit;
+  if (hit) await cache.delete(request);                     // buang entri lama yang ternyata HTML
   const res = await fetch(request);
-  if (cacheable(res)) cache.put(request, res.clone()).catch(() => {});
+  if (cacheableAsset(res)) cache.put(request, res.clone()).catch(() => {});
   return res;
 }
 
 async function staleWhileRevalidate(request) {
   const cache = await caches.open(CACHE);
   const hit = await cache.match(request);
-  const network = fetch(request).then(res => { if (cacheable(res)) cache.put(request, res.clone()).catch(() => {}); return res; });
-  if (hit) { network.catch(() => {}); return hit; }
+  const network = fetch(request).then(res => { if (cacheableAsset(res)) cache.put(request, res.clone()).catch(() => {}); return res; });
+  if (hit && !isHtml(hit)) { network.catch(() => {}); return hit; }
   return network;
 }
 

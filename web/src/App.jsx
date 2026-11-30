@@ -5,12 +5,13 @@ import { Camera, Info, List, Mic, Volume2, X } from 'lucide-react';
 import { isSupabaseConfigured } from './lib/supabase';
 import { createSpeechRecognition, speakIndonesian } from './lib/speech';
 import { startMicMeter } from './lib/micLevel';
-import { extractHands, closeHandExtractor, resetHandExtractor } from './lib/recognition/handExtractor';
+import { extractHands, closeHandExtractor, resetHandExtractor, getHandExtractorInfo } from './lib/recognition/handExtractor';
 import { warmUpRecognizer, resetWarmUp } from './lib/recognition/warmup';
 import { createStaticEngine } from './lib/recognition/staticEngine';
 import { SENSITIVITY_PRESETS } from './lib/recognition/config';
+import ModelBoundary from './components/ModelBoundary.jsx';
 
-// Avatar 3D (three.js + GLB 20 MB) dimuat malas dan baru setelah detektor/model kata siap, agar unduhan
+// Avatar 3D (three.js + GLB ±1 MB; tekstur sudah diperkecil agar muat di memori GPU HP) dimuat malas dan baru setelah detektor/model kata siap, agar unduhan
 // pengenalan tidak berebut bandwidth dengan avatar di HP.
 const Hand3D = lazy(() => import('./components/Hand3D'));
 const BASE = import.meta.env?.BASE_URL ?? '/';
@@ -109,6 +110,7 @@ export default function App() {
 
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
+  const debugRef = useRef(null);
   const streamRef = useRef(null);
   const recognitionRef = useRef(null);
   const waveRef = useRef(null);
@@ -205,6 +207,7 @@ export default function App() {
     let cancelled = false;
     let handle = null;
     let usingRvfc = false;
+    let cleanupWatchdog = () => {};
     const video = videoRef.current;
 
     const run = async () => {
@@ -278,6 +281,15 @@ export default function App() {
       let lastT = -1;
       let lastUi = 0;
       let lastVideoTime = -1;
+      let lastErrAt = -Infinity, frames = 0, firstFrameAt = 0, lastDbg = 0, errCount = 0, lastErr = '';
+      const debugOn = /[?&]debug\b/.test(location.search);
+      // Watchdog: kamera menyala tetapi tidak ada gambar / tidak ada frame yang bisa diproses.
+      const watchdog = window.setTimeout(() => {
+        if (cancelled) return;
+        if (!video.videoWidth) setStatus('Kamera menyala tetapi tidak ada gambar. Tutup aplikasi lain yang memakai kamera, lalu nyalakan lagi.');
+        else if (frames === 0) setStatus('Gambar kamera ada, tetapi detektor tangan tidak memproses frame. Buka situs dengan ?cpu di alamat.');
+      }, 6000);
+      cleanupWatchdog = () => window.clearTimeout(watchdog);
       const onFrame = (nowMs, metadata) => {
         if (cancelled) return;
         if (!usingRvfc) {
@@ -289,7 +301,19 @@ export default function App() {
         }
 
         const result = extractHands(video, nowMs);
+        if (result.status === 'error') {
+          // Dulu galat ini ditelan sehingga di HP hanya terlihat "tidak ada garis tangan" tanpa alasan.
+          errCount += 1; lastErr = result.message;
+          if (nowMs - lastErrAt > 4000) { lastErrAt = nowMs; setStatus(`Deteksi tangan gagal: ${result.message}. Coba buka situs dengan ?cpu di alamat.`); }
+        }
+        if (debugOn && debugRef.current && nowMs - lastDbg > 500) {
+          lastDbg = nowMs;
+          const info = getHandExtractorInfo();
+          debugRef.current.textContent = `delegate ${info?.delegate ?? '?'} · video ${video.videoWidth}x${video.videoHeight} rs${video.readyState} · frame ${frames} · ${result.status} · tangan ${result.handCount ?? 0} · galat ${errCount}${lastErr ? ` (${lastErr})` : ''}`;
+        }
         if (result.status === 'ok') {
+          if (!frames) firstFrameAt = nowMs;
+          frames += 1;
           let t = (metadata?.captureTime ?? nowMs) / 1000;
           if (t <= lastT) t = lastT + 0.001;
           lastT = t;
@@ -317,6 +341,7 @@ export default function App() {
     run();
     return () => {
       cancelled = true;
+      cleanupWatchdog();
       if (handle !== null) {
         if (usingRvfc) video?.cancelVideoFrameCallback?.(handle);
         else cancelAnimationFrame(handle);
@@ -533,8 +558,10 @@ export default function App() {
             <span className="sb-pill" role="status">{signCaption || 'Menunggu teks'}</span>
           </div>
           <div className="sb-stage__area sb-stage__area--fill">
-            {stageEnabled
-              ? <Suspense fallback={<span>Memuat model tangan…</span>}><Hand3D player={player} caption="" /></Suspense>
+            {mode !== 'text'
+              ? null
+              : stageEnabled
+              ? <ModelBoundary><Suspense fallback={<span>Memuat model tangan…</span>}><Hand3D player={player} caption="" /></Suspense></ModelBoundary>
               : <span>Menyiapkan pengenalan isyarat…</span>}
           </div>
           {playableWords.length > 0 && (
@@ -571,6 +598,7 @@ export default function App() {
               ? <><video ref={videoRef} autoPlay muted playsInline aria-label="Pratinjau kamera" /><canvas ref={canvasRef} className="landmark-overlay" aria-hidden="true" /></>
               : <span>Kamera belum menyala</span>}
           </div>
+          {/[?&]debug\b/.test(location.search) && cameraOn && <pre ref={debugRef} className="sb-note" style={{ margin: 0, whiteSpace: 'pre-wrap', color: '#CFEAE5', fontSize: 12 }}>debug…</pre>}
           {cameraError && <p className="sb-stage__error" role="alert">{cameraError}</p>}
           {insecure && !cameraOn && <p className="sb-stage__error" role="alert">Halaman ini tidak memakai HTTPS, sehingga browser memblokir kamera. Buka lewat alamat https://.</p>}
           <div className="sb-chips" aria-label="Status mesin pengenalan">

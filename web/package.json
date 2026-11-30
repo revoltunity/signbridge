@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node tests/handmlp.test.mjs && node tests/bonemap.test.mjs && node tests/retarget.test.mjs && node tests/rigCalibration.test.mjs && node tests/referencePose.test.mjs && node tests/liveRetarget.test.mjs && node tests/avatarPose.test.mjs && node tests/signPlayback.test.mjs && node tests/avatarFixes.test.mjs && node tests/upperBody.test.mjs && node tests/upperBodyRetarget.test.mjs && node tests/mediapipeAssets.test.mjs && node tests/serviceWorker.test.mjs",
+    "test": "node tests/handmlp.test.mjs && node tests/bonemap.test.mjs && node tests/retarget.test.mjs && node tests/rigCalibration.test.mjs && node tests/referencePose.test.mjs && node tests/liveRetarget.test.mjs && node tests/avatarPose.test.mjs && node tests/signPlayback.test.mjs && node tests/avatarFixes.test.mjs && node tests/upperBody.test.mjs && node tests/upperBodyRetarget.test.mjs && node tests/mediapipeAssets.test.mjs && node tests/serviceWorker.test.mjs && node tests/mobileLoading.test.mjs && node tests/cameraMobile.test.mjs",
     "preview:rig": "vite --open /rig-calibration-preview.html"
   },
   "dependencies": {

@@ -7,8 +7,9 @@ import { clone as cloneSkinnedScene } from 'three/addons/utils/SkeletonUtils.js'
 import { createJointAxisHelpers, inspectRig } from '../lib/rigCalibration.js';
 import ReferencePoseCapture from '../components/ReferencePoseCapture.jsx';
 
-const MODEL_URL = '/models/hand_anatomical_baked.glb';
-const BONE_MAP_URL = '/models/boneMap.json';
+const BASE = import.meta.env?.BASE_URL ?? '/';
+const MODEL_URL = `${BASE}models/hand_anatomical_baked.glb`;
+const BONE_MAP_URL = `${BASE}models/boneMap.json`;
 
 function RigScene({ onReport }) {
   const gltf = useGLTF(MODEL_URL);
