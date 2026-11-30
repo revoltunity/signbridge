@@ -93,3 +93,7 @@ button, textarea, select { font: inherit; }
 
 /* Tab SIBI → Indonesia: kamera di kiri (di HP: paling atas), jadi kolom kamera yang lebih lebar */
 @media (min-width: 901px) { #panel-camera.sb-grid { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); } }
+
+/* Tautan di dalam teks (dialog Tentang) */
+.sb-link { color: #1D4ED8; text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
+.sb-link:hover { color: #1E40AF; }

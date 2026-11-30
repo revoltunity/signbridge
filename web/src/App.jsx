@@ -634,7 +634,7 @@ export default function App() {
             <p>Gambar kamera diproses di peramban ini dan tidak dikirim ke server. Model deteksi tangan diunduh dari internet saat pertama dimuat.</p>
             <h3>Batasan saat ini</h3>
             <ul>
-              <li>Peragaan isyarat hanya tersedia untuk kata yang sudah terverifikasi dengan SIBI di web Kementerian: https://pkplk.kemendikdasmen.go.id/sibi/ (jika kata yang Anda ketik belum tersedia, tombol "Cek kata yang tersedia" akan muncul).</li>
+              <li>Peragaan isyarat hanya tersedia untuk kata yang sudah terverifikasi dengan SIBI di web Kementerian: <a className="sb-link" href="https://pkplk.kemendikdasmen.go.id/sibi/" target="_blank" rel="noopener noreferrer">https://pkplk.kemendikdasmen.go.id/sibi/</a> (jika kata yang Anda ketik belum tersedia, tombol "Cek kata yang tersedia" akan muncul).</li>
               <li>Seluruh kata terverifikasi SIBI masih dalam bentuk statis (satu pose per kata). Gerakan dinamis belum tersedia karena pelatihan model gerakan tidak cukup dikerjakan dalam waktu satu minggu pengerjaan.</li>
               <li>Pengenalan kamera mengenali pose tangan statis.</li>
             </ul>
