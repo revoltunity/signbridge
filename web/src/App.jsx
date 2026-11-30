@@ -565,15 +565,6 @@ export default function App() {
                 : <p className="sb-result__text sb-result__text--quiet">Belum ada teks.</p>}
           </div>
 
-          {confirmed.length > 0 && (
-            <div>
-              <span className="sb-label">Isyarat terkonfirmasi</span>
-              <div className="sb-chips sb-chips--gap">
-                {confirmed.map((w, i) => <span key={`${w}-${i}`} className="sb-chip">{w}</span>)}
-              </div>
-            </div>
-          )}
-
           <div className="sb-tts">
             <div className="sb-tts__row">
               <span id="tts-label">Suara otomatis</span>
