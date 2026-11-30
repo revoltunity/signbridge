@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 import { makeRig } from './helpers/poseTools.mjs';
-import { solveHandPose, mirrorPoints, estimateShapeFromCurl } from '../src/lib/handAvatarRig.js';
+import { mirrorPoints, estimateShapeFromCurl } from '../src/lib/handAvatarRig.js';
 import { parsePoses } from '../src/lib/signPlayback.js';
 
 const read = p => JSON.parse(fs.readFileSync(new URL(p, import.meta.url), 'utf8'));
@@ -12,19 +12,6 @@ const poses = parsePoses(json);
 const { rig } = await makeRig();
 const ptsOf = pose => pose.local.map(p => p.clone().applyQuaternion(pose.palmQ));
 
-test('jalan: dua tangan aktif (kanan & kiri), terpisah, keduanya ter-solve di rig asli', () => {
-  const { hands, meta } = poses.get('jalan');
-  assert.equal(meta.handsInSigns, 2);
-  assert.ok(hands.right && hands.left, 'jalan harus punya tangan kanan dan kiri');
-  assert.ok(hands.right.wrist.distanceTo(hands.left.wrist) > 0.5, 'dua tangan saling menumpuk');
-  for (const side of ['right', 'left']) {
-    const pts = ptsOf(hands[side]);
-    assert.ok(solveHandPose(rig, side === 'right' ? mirrorPoints(pts) : pts, rig.rootParentWorldQ), `jalan/${side} tidak ter-solve`);
-    assert.ok(estimateShapeFromCurl(side === 'right' ? mirrorPoints(pts) : pts) > -0.55, `jalan/${side}: jari menekuk ke punggung tangan`);
-  }
-  assert.equal(json.words.jalan.meta.forcedTwoHands, true);
-});
-
 test('siapa: satu tangan kanan, bukan kiri; chirality titik konsisten dengan sisi', () => {
   const { hands, meta } = poses.get('siapa');
   assert.equal(meta.handsInSigns, 1);
@@ -32,11 +19,20 @@ test('siapa: satu tangan kanan, bukan kiri; chirality titik konsisten dengan sis
   assert.ok(estimateShapeFromCurl(mirrorPoints(ptsOf(hands.right))) > -0.55);
 });
 
-test('kata lain tidak berubah: sha1 data tangan 23 kata sama dengan sebelum perbaikan', () => {
+test('kata terverifikasi lain tidak berubah: sha1 data tangan sama dengan sebelum perbaikan', () => {
+  // Kosakata avatar kini 9 kata terverifikasi SIBI (lihat VERIFIED_SIGNS dan signPlayback.test.mjs).
+  // Fixture lama memuat 23 kata era 25 kata; yang diperiksa hanya yang masih ada di kosakata (siapa baru, tidak ada di fixture).
   const fx = read('./fixtures/sign_poses_unchanged.sha1.json').words;
-  assert.equal(Object.keys(fx).length, 23);
-  for (const [w, sha] of Object.entries(fx)) {
+  const expected = ['kamu', 'kasih', 'makan', 'mari', 'rumah', 'saya', 'sedang', 'terima'];
+  for (const w of expected) {
+    assert.ok(json.words[w], `${w} hilang dari sign_poses.json`);
+    assert.ok(fx[w], `${w} tidak ada di fixture`);
     const now = crypto.createHash('sha1').update(JSON.stringify(json.words[w].hands)).digest('hex');
-    assert.equal(now, sha, `${w} berubah tanpa disengaja`);
+    assert.equal(now, fx[w], `${w} berubah tanpa disengaja`);
   }
+});
+
+test('jalan tidak ada di kosakata terverifikasi (belum diperagakan)', () => {
+  assert.equal(poses.get('jalan'), undefined);
+  assert.equal(json.words.jalan, undefined);
 });

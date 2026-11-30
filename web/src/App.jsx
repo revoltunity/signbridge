@@ -5,6 +5,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Camera, Info, List, Mic, Volume2, X } from 'lucide-react';
 import { isSupabaseConfigured } from './lib/supabase';
 import { createSpeechRecognition, speakIndonesian } from './lib/speech';
+import { startMicMeter } from './lib/micLevel';
 import { initializeHandExtractor, extractHands, closeHandExtractor } from './lib/recognition/handExtractor';
 import { loadMlpModel } from './lib/recognition/handMlp';
 import { createStaticEngine } from './lib/recognition/staticEngine';
@@ -103,6 +104,9 @@ export default function App() {
   const canvasRef = useRef(null);
   const streamRef = useRef(null);
   const recognitionRef = useRef(null);
+  const waveRef = useRef(null);
+  const meterStopRef = useRef(null);
+  const meterTokenRef = useRef(0);
   const engineRef = useRef(null);
   const sensitivityRef = useRef('seimbang');
   const player = useMemo(() => createSignPlayer(), []);
@@ -118,6 +122,8 @@ export default function App() {
   useEffect(() => () => {
     streamRef.current?.getTracks().forEach(track => track.stop());
     recognitionRef.current?.abort?.();
+    meterTokenRef.current += 1;
+    meterStopRef.current?.();
     closeHandExtractor();
     window.speechSynthesis?.cancel();
   }, []);
@@ -292,6 +298,25 @@ export default function App() {
     };
   }, [cameraOn]);
 
+  const stopMeter = () => {
+    meterTokenRef.current += 1;
+    meterStopRef.current?.();
+    meterStopRef.current = null;
+    waveRef.current?.querySelectorAll('i').forEach(el => el.style.removeProperty('--l'));
+  };
+
+  const startMeter = async () => {
+    const token = ++meterTokenRef.current;
+    const stop = await startMicMeter(levels => {
+      const bars = waveRef.current?.children;
+      if (!bars) return;
+      levels.forEach((v, i) => bars[i]?.style.setProperty('--l', v.toFixed(3)));
+    }, 6);
+    if (!stop) return;
+    if (token !== meterTokenRef.current) { stop(); return; } // sudah berhenti sebelum izin/stream siap
+    meterStopRef.current = stop;
+  };
+
   const startVoiceInput = () => {
     const recognition = createSpeechRecognition();
     if (!recognition) {
@@ -302,6 +327,7 @@ export default function App() {
     recognition.onstart = () => {
       setListening(true);
       setStatus('Mendengarkan suara…');
+      startMeter();
     };
     recognition.onresult = event => {
       const transcript = Array.from(event.results).map(result => result[0].transcript).join('');
@@ -309,6 +335,7 @@ export default function App() {
       setSignResult(null);
     };
     recognition.onerror = event => {
+      stopMeter();
       setListening(false);
       setStatus(event?.error === 'not-allowed' || event?.error === 'service-not-allowed'
         ? 'Izin mikrofon ditolak. Izinkan akses mikrofon di browser.'
@@ -317,6 +344,7 @@ export default function App() {
           : 'Mikrofon tidak dapat digunakan. Periksa izin browser.');
     };
     recognition.onend = () => {
+      stopMeter();
       setListening(false);
       setStatus(prev => (prev === 'Mendengarkan suara…' ? 'Input suara selesai' : prev));
     };
@@ -398,18 +426,18 @@ export default function App() {
     : PHASE_TEXT[phase];
 
   const wordChips = (signResult?.words || []).filter(w => w.status !== 'punctuation');
+  const missingWords = wordChips.filter(w => w.status !== 'available');
   const playableWords = (signResult?.words || []).filter(w => w.status === 'available');
 
   return (
     <main className="sb-page">
       <header className="sb-header">
-        <h1 className="sb-logo"><span className="sb-logo__mark" aria-hidden="true" />SignBridge</h1>
+        <h1 className="sr-only">SignBridge</h1>
         <div className="sb-tabs" role="tablist" aria-label="Arah terjemahan">
           <button type="button" role="tab" id="tab-text" aria-controls="panel-text" aria-selected={mode === 'text'} tabIndex={mode === 'text' ? 0 : -1} className="sb-tab" onClick={() => setMode('text')}>Indonesia → SIBI</button>
           <button type="button" role="tab" id="tab-camera" aria-controls="panel-camera" aria-selected={mode === 'camera'} tabIndex={mode === 'camera' ? 0 : -1} className="sb-tab" onClick={() => setMode('camera')}>SIBI → Indonesia</button>
         </div>
         <div className="sb-header__actions">
-          <button type="button" className="sb-btn sb-btn--secondary sb-btn--compact" onClick={() => setWordsOpen(true)} title={`Daftar ${REGISTERED_WORDS.length} kata SIBI yang bisa diperagakan avatar`}><List size={18} aria-hidden="true" /> Kata tersedia</button>
           <button type="button" className="sb-btn sb-btn--secondary sb-btn--compact" onClick={() => setAboutOpen(true)}><Info size={18} aria-hidden="true" /> Tentang</button>
         </div>
       </header>
@@ -441,7 +469,7 @@ export default function App() {
             </button>
             <div className="sb-listen" role="status" aria-live="polite">
               <span className="sb-listen__text">Mendengarkan…</span>
-              <span className="sb-wave" aria-hidden="true"><i /><i /><i /><i /><i /><i /></span>
+              <span className="sb-wave" ref={waveRef} aria-hidden="true"><i /><i /><i /><i /><i /><i /></span>
               <button type="button" className="sb-stop" onClick={stopVoiceInput} aria-label="Hentikan mikrofon" />
             </div>
           </div>
@@ -457,11 +485,19 @@ export default function App() {
                   >{item.word}</span>
                 ))}
               </div>
-              <p className="sb-note sb-note--gap">Tersedia: {signResult.availableCount} · Menunggu verifikasi: {signResult.pendingCount}</p>
+              {missingWords.length > 0 && (
+                <div className="sb-missing">
+                  <p className="sb-note">
+                    {missingWords.length === 1
+                      ? `Kata "${missingWords[0].word}" belum tersedia.`
+                      : `Kata ${missingWords.map(w => `"${w.word}"`).join(', ')} belum tersedia.`}
+                  </p>
+                  <button type="button" className="sb-btn sb-btn--secondary sb-btn--compact" onClick={() => setWordsOpen(true)}><List size={18} aria-hidden="true" /> Cek kata yang tersedia</button>
+                </div>
+              )}
             </div>
           )}
 
-          <button type="button" className="sb-btn sb-btn--primary sb-btn--block" onClick={translateText}>Terjemahkan</button>
         </section>
 
         <section className="sb-stage" aria-label="Peragaan isyarat">
@@ -492,6 +528,28 @@ export default function App() {
 
       {/* ===== SIBI → Indonesia ===== */}
       <div className="sb-grid" role="tabpanel" id="panel-camera" aria-labelledby="tab-camera" hidden={mode !== 'camera'}>
+        <section className="sb-stage" aria-label="Kamera">
+          <div className="sb-stage__top">
+            <span className="sb-pill">Kamera</span>
+            <span className="sb-pill" role="status">
+              {cameraOn
+                ? (recognizerReady ? `${phase === 'recording' ? 'Merekam' : 'Siap'} · ${handCount} tangan` : 'Menyala · memuat model')
+                : 'Mati'}
+            </span>
+          </div>
+          <div className="sb-stage__area sb-stage__area--camera">
+            {cameraOn
+              ? <><video ref={videoRef} autoPlay muted playsInline aria-label="Pratinjau kamera" /><canvas ref={canvasRef} className="landmark-overlay" aria-hidden="true" /></>
+              : <span>Kamera belum menyala</span>}
+          </div>
+          {cameraError && <p className="sb-stage__error" role="alert">{cameraError}</p>}
+          <div className="sb-stage__actions">
+            {cameraOn
+              ? <button type="button" className="sb-btn sb-btn--on-stage" onClick={stopCamera}><X size={20} aria-hidden="true" /> Matikan kamera</button>
+              : <button type="button" className="sb-btn sb-btn--on-stage sb-btn--solid-on-stage" onClick={startCamera}><Camera size={20} aria-hidden="true" /> Nyalakan kamera</button>}
+          </div>
+        </section>
+
         <section className="sb-card" aria-labelledby="deaf-title">
           <div>
             <h2 className="sb-title" id="deaf-title">Teman Tuli</h2>
@@ -537,28 +595,6 @@ export default function App() {
             )}
           </div>
         </section>
-
-        <section className="sb-stage" aria-label="Kamera">
-          <div className="sb-stage__top">
-            <span className="sb-pill">Kamera</span>
-            <span className="sb-pill" role="status">
-              {cameraOn
-                ? (recognizerReady ? `${phase === 'recording' ? 'Merekam' : 'Siap'} · ${handCount} tangan` : 'Menyala · memuat model')
-                : 'Mati'}
-            </span>
-          </div>
-          <div className="sb-stage__area sb-stage__area--camera">
-            {cameraOn
-              ? <><video ref={videoRef} autoPlay muted playsInline aria-label="Pratinjau kamera" /><canvas ref={canvasRef} className="landmark-overlay" aria-hidden="true" /></>
-              : <span>Kamera belum menyala</span>}
-          </div>
-          {cameraError && <p className="sb-stage__error" role="alert">{cameraError}</p>}
-          <div className="sb-stage__actions">
-            {cameraOn
-              ? <button type="button" className="sb-btn sb-btn--on-stage" onClick={stopCamera}><X size={20} aria-hidden="true" /> Matikan kamera</button>
-              : <button type="button" className="sb-btn sb-btn--on-stage sb-btn--solid-on-stage" onClick={startCamera}><Camera size={20} aria-hidden="true" /> Nyalakan kamera</button>}
-          </div>
-        </section>
       </div>
 
       {status && <p className="sb-status" role="status">{status}</p>}
@@ -598,7 +634,7 @@ export default function App() {
             <p>Gambar kamera diproses di peramban ini dan tidak dikirim ke server. Model deteksi tangan diunduh dari internet saat pertama dimuat.</p>
             <h3>Batasan saat ini</h3>
             <ul>
-              <li>Peragaan isyarat hanya tersedia untuk kata yang sudah terverifikasi dengan SIBI di web Kementerian (lihat tombol "Kata tersedia"). Kata lain belum diperagakan.</li>
+              <li>Peragaan isyarat hanya tersedia untuk kata yang sudah terverifikasi dengan SIBI di web Kementerian (jika kata yang Anda ketik belum tersedia, tombol "Cek kata yang tersedia" akan muncul). Kata lain belum diperagakan.</li>
               <li>Seluruh kata terverifikasi SIBI masih dalam bentuk statis (satu pose per kata). Gerakan dinamis belum tersedia karena pelatihan model gerakan tidak cukup dikerjakan dalam waktu satu minggu pengerjaan.</li>
               <li>Pengenalan kamera mengenali pose tangan statis. Akurasi ada di laporan train.py; pemisahan grup foto masih memakai heuristik nomor file dan belum membuktikan sesi terpisah.</li>
             </ul>

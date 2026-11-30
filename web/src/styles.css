@@ -64,3 +64,32 @@ button, textarea, select { font: inherit; }
 
 /* Perluas area sentuh saklar ke 44px tanpa mengubah ukuran visualnya */
 .sb-switch::before { content: ''; position: absolute; inset: -7px -4px; }
+
+/* Gelombang suara: tinggi tiap batang mengikuti level mikrofon (--l diisi dari JS, 0–1) */
+.sb-wave i:nth-child(n) { height: 30px; transform: scaleY(calc(.14 + var(--l, 0) * .86)); transform-origin: center; animation: none; transition: transform 70ms linear; }
+@media (prefers-reduced-motion: reduce) { .sb-wave i:nth-child(n) { transition: none; } }
+
+/* Keterangan kata belum tersedia + tombol cek daftar */
+.sb-missing { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 10px; }
+
+/* ===== Tata letak satu layar (tanpa scroll halaman di desktop) ===== */
+.sb-header__actions { margin-left: auto; }
+.sb-status { padding: 8px 14px; }
+
+@media (min-width: 901px) {
+  .sb-page { height: 100dvh; min-height: 0; padding: 16px 32px; gap: 14px; overflow: hidden; }
+  .sb-grid { min-height: 0; grid-template-rows: minmax(0, 1fr); gap: 20px; }
+  .sb-card { padding: 24px; gap: 16px; min-height: 0; overflow-y: auto; }
+  .sb-stage { padding: 20px; gap: 14px; min-height: 0; overflow: hidden; }
+  /* Panggung avatar mengisi sisa tinggi; kanvas 3D mengikuti ukuran area (tinggi inline 380px ditimpa) */
+  .sb-stage__area--fill { position: relative; flex: 1 1 0; min-height: 160px; }
+  .sb-stage__area--fill > div { position: absolute !important; inset: 0; width: 100%; height: 100% !important; }
+  /* Kamera: tetap 16:9 (agar landmark sejajar), lebarnya dibatasi oleh tinggi layar */
+  .sb-stage__area--camera { width: min(100%, calc((100dvh - 350px) * 16 / 9)); margin-inline: auto; }
+}
+@media (max-width: 900px) {
+  .sb-page { height: auto; min-height: 100dvh; padding: 16px; }
+}
+
+/* Tab SIBI → Indonesia: kamera di kiri (di HP: paling atas), jadi kolom kamera yang lebih lebar */
+@media (min-width: 901px) { #panel-camera.sb-grid { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); } }
