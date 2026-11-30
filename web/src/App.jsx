@@ -90,6 +90,7 @@ export default function App() {
   const [listening, setListening] = useState(false);
   const [cameraOn, setCameraOn] = useState(false);
   const [cameraError, setCameraError] = useState('');
+  const [videoAspect, setVideoAspect] = useState(0);
   const [status, setStatus] = useState('');
   const [aboutOpen, setAboutOpen] = useState(false);
   const [wordsOpen, setWordsOpen] = useState(false);
@@ -180,6 +181,11 @@ export default function App() {
       if (!video || !streamRef.current) return;
       video.srcObject = streamRef.current;
       try { await video.play(); } catch { /* autoplay dapat ditunda browser */ }
+      // Pratinjau mengikuti rasio asli kamera (HP biasanya potret) agar tidak terpotong dan garis tangan tetap sejajar.
+      const syncAspect = () => { if (video.videoWidth && video.videoHeight) setVideoAspect(video.videoWidth / video.videoHeight); };
+      syncAspect();
+      video.onloadedmetadata = syncAspect;
+      video.onresize = syncAspect;
 
       setDetectorState('loading');
       setModelState('loading');
@@ -212,7 +218,7 @@ export default function App() {
       }
 
       if (detResult.status !== 'ready' || mdl.status !== 'fulfilled') {
-        setStatus('Komponen pengenalan belum siap. Lihat kondisi sistem di bawah.');
+        setStatus('Komponen pengenalan belum siap. Matikan lalu nyalakan kamera untuk mencoba lagi.');
         return;
       }
 
@@ -295,6 +301,7 @@ export default function App() {
       }
       engineRef.current?.reset();
       engineRef.current = null;
+      if (video) { video.onloadedmetadata = null; video.onresize = null; }
     };
   }, [cameraOn]);
 
@@ -369,8 +376,9 @@ export default function App() {
     }
 
     try {
+      const small = window.matchMedia?.('(max-width: 900px)').matches;
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } },
+        video: { facingMode: 'user', width: { ideal: small ? 640 : 1280 }, height: { ideal: small ? 480 : 720 }, frameRate: { ideal: 30 } },
         audio: false
       });
       streamRef.current = stream;
@@ -394,6 +402,7 @@ export default function App() {
     const canvas = canvasRef.current;
     if (canvas) canvas.getContext('2d')?.clearRect(0, 0, canvas.width, canvas.height);
     setCameraOn(false);
+    setVideoAspect(0);
     setHandCount(0);
     setPhase('idle');
     setRecordedSec(0);
@@ -533,16 +542,23 @@ export default function App() {
             <span className="sb-pill">Kamera</span>
             <span className="sb-pill" role="status">
               {cameraOn
-                ? (recognizerReady ? `${phase === 'recording' ? 'Merekam' : 'Siap'} · ${handCount} tangan` : 'Menyala · memuat model')
+                ? (recognizerReady ? `${phase === 'recording' ? 'Merekam' : 'Siap'} · ${handCount} tangan` : (detectorState === 'error' || modelState === 'error' ? 'Gagal memuat' : 'Menyala · memuat model'))
                 : 'Mati'}
             </span>
           </div>
-          <div className="sb-stage__area sb-stage__area--camera">
+          <div className="sb-stage__area sb-stage__area--camera" style={videoAspect ? { '--ar': videoAspect, aspectRatio: String(videoAspect) } : undefined}>
             {cameraOn
               ? <><video ref={videoRef} autoPlay muted playsInline aria-label="Pratinjau kamera" /><canvas ref={canvasRef} className="landmark-overlay" aria-hidden="true" /></>
               : <span>Kamera belum menyala</span>}
           </div>
           {cameraError && <p className="sb-stage__error" role="alert">{cameraError}</p>}
+          {cameraOn && (detectorState === 'error' || modelState === 'error') && (
+            <p className="sb-stage__error" role="alert">
+              {detectorState === 'error' ? `Detektor tangan gagal dimuat: ${detectorNote}. ` : ''}
+              {modelState === 'error' ? `Model kata gagal dimuat: ${modelNote}. ` : ''}
+              Periksa koneksi internet, lalu matikan dan nyalakan kamera lagi.
+            </p>
+          )}
           <div className="sb-stage__actions">
             {cameraOn
               ? <button type="button" className="sb-btn sb-btn--on-stage" onClick={stopCamera}><X size={20} aria-hidden="true" /> Matikan kamera</button>
