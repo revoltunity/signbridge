@@ -6,7 +6,7 @@
 // Pose tiap kata diturunkan dari foto dataset SignBridge (ml/landmark_mlp/landmarks.npz) oleh
 // ml/landmark_mlp/make_sign_poses.py -> public/models/sign_poses.json. Bukan karangan, tetapi BELUM dibandingkan
 // dengan referensi resmi SIBI; tambahkan kata baru hanya setelah posenya ada di sign_poses.json.
-// Hanya 9 kata yang sudah dicocokkan pengguna dengan SIBI web Kementerian yang masuk kosakata avatar.
+// Hanya 8 kata yang sudah dicocokkan pengguna dengan SIBI web Kementerian yang masuk kosakata avatar.
 const verified = word => ({
   gestureId: `dataset_${word}`,
   source: 'Pose dataset SignBridge; dicocokkan pengguna dengan SIBI web Kementerian',
@@ -15,7 +15,6 @@ const verified = word => ({
 
 export const VERIFIED_SIGNS = {
   kamu: verified("kamu"),
-  kasih: verified("kasih"),
   makan: verified("makan"),
   mari: verified("mari"),
   rumah: verified("rumah"),

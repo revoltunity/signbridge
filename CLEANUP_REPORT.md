@@ -16,8 +16,8 @@ Sumber: `UTAMA_1.zip`. Tidak ada commit, push, atau normalisasi line ending. `.g
 **Gate "0 kegagalan" TIDAK tercapai: 10 dari 11 suite lulus.**
 
 ## Keputusan `sign_poses.json` (Phase 2) — TIDAK dijalankan
-Prompt menyebut file 9 kata sebagai regresi dan meminta pemulihan 25 kata. Namun 9 kata itu adalah keputusan pemilik proyek: hanya kata yang diverifikasi terhadap SIBI web Kementerian (kamu, kasih, makan, mari, rumah, saya, sedang, siapa, terima) yang boleh diperagakan, karena deadline. `signPlayback.test.mjs` dan `VERIFIED_SIGNS` memang menuntut 9 kata. Memulihkan 25 kata akan membatalkan keputusan itu dan membuat `signPlayback` gagal, jadi file dibiarkan apa adanya dan tidak ada test yang diubah.
-`avatarFixes.test.mjs` adalah test era 25 kata (menuntut `jalan`, hash 23 kata lain) sehingga gagal. Pilihan untuk pemilik: (a) sesuaikan/arsipkan `avatarFixes.test.mjs` agar sesuai 9 kata, atau (b) kembali ke 25 kata dan ubah `signPlayback.test.mjs` serta `VERIFIED_SIGNS`.
+Prompt menyebut file 8 kata sebagai regresi dan meminta pemulihan 25 kata. Namun 8 kata itu adalah keputusan pemilik proyek: hanya kata yang diverifikasi terhadap SIBI web Kementerian (kamu, makan, mari, rumah, saya, sedang, siapa, terima) yang boleh diperagakan, karena deadline. `signPlayback.test.mjs` dan `VERIFIED_SIGNS` memang menuntut 8 kata. Memulihkan 25 kata akan membatalkan keputusan itu dan membuat `signPlayback` gagal, jadi file dibiarkan apa adanya dan tidak ada test yang diubah.
+`avatarFixes.test.mjs` adalah test era 25 kata (menuntut `jalan`, hash 23 kata lain) sehingga gagal. Pilihan untuk pemilik: (a) sesuaikan/arsipkan `avatarFixes.test.mjs` agar sesuai 8 kata, atau (b) kembali ke 25 kata dan ubah `signPlayback.test.mjs` serta `VERIFIED_SIGNS`.
 
 ## Build
 `npm run build` TIDAK dijalankan: `node_modules` di snapshot berisi binary Windows (tanpa Rollup Linux) dan jaringan nonaktif. Karena itu `web/dist/` TIDAK dihapus (syarat: build sukses dulu) dan dikecualikan dari `UTAMA_clean.zip` karena usang dan bisa dibuat ulang. Jalankan `npm run build` di Windows lalu hapus `web/dist`.

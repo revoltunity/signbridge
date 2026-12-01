@@ -22,8 +22,8 @@ TWO_HAND_REQUIRED = {'jalan', 'nama', 'selamat', 'tolong'}
 # Isyarat satu tangan SIBI dikerjakan tangan kanan (dominan). Voting sisi pada foto lemah (keyakinan 0.5) dan menghasilkan
 # tangan kiri untuk 'siapa'; bila hasilnya kiri, pose dicerminkan ke tangan kanan.
 # Hanya kata yang sudah dicocokkan dengan SIBI web Kementerian yang ditulis ke sign_poses.json.
-VERIFIED_WORDS = {'kamu', 'kasih', 'makan', 'mari', 'rumah', 'saya', 'sedang', 'siapa', 'terima'}
-RIGHT_HAND_SINGLE = {'kasih', 'makan', 'siapa'}
+VERIFIED_WORDS = {'kamu', 'makan', 'mari', 'rumah', 'saya', 'sedang', 'siapa', 'terima'}
+RIGHT_HAND_SINGLE = {'makan', 'siapa'}
 # Kata yang bentuk/gerakannya belum dibandingkan dengan video referensi SIBI resmi.
 NEEDS_REFERENCE = set()   # tidak ada: seluruh kata yang disimpan sudah diverifikasi pengguna
 HERE = Path(__file__).resolve().parent

@@ -6,8 +6,8 @@ const SIBI_URL = 'https://pkplk.kemendikdasmen.go.id/sibi/';
 
 /**
  * Keterangan keterbatasan kosakata.
- *  variant="table"   : Teman Dengar  -> tabel 9 kata terverifikasi.
- *  variant="gallery" : Teman Tuli    -> 9 foto isyarat dengan nama kata.
+ *  variant="table"   : Teman Dengar  -> tabel 8 kata terverifikasi.
+ *  variant="gallery" : Teman Tuli    -> 8 foto isyarat dengan nama kata.
  */
 export default function VocabularyDialog({ variant, onClose }) {
   const count = VERIFIED_WORD_LIST.length;

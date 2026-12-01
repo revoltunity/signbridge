@@ -20,10 +20,10 @@ test('siapa: satu tangan kanan, bukan kiri; chirality titik konsisten dengan sis
 });
 
 test('kata terverifikasi lain tidak berubah: sha1 data tangan sama dengan sebelum perbaikan', () => {
-  // Kosakata avatar kini 9 kata terverifikasi SIBI (lihat VERIFIED_SIGNS dan signPlayback.test.mjs).
-  // Fixture lama memuat 23 kata era 9 kata; yang diperiksa hanya yang masih ada di kosakata (siapa baru, tidak ada di fixture).
+  // Kosakata avatar kini 8 kata terverifikasi SIBI (lihat VERIFIED_SIGNS dan signPlayback.test.mjs).
+  // Fixture lama memuat 23 kata era 25 kata; yang diperiksa hanya yang masih ada di kosakata (siapa baru, tidak ada di fixture).
   const fx = read('./fixtures/sign_poses_unchanged.sha1.json').words;
-  const expected = ['kamu', 'kasih', 'makan', 'mari', 'rumah', 'saya', 'sedang', 'terima'];
+  const expected = ['kamu', 'makan', 'mari', 'rumah', 'saya', 'sedang', 'terima'];
   for (const w of expected) {
     assert.ok(json.words[w], `${w} hilang dari sign_poses.json`);
     assert.ok(fx[w], `${w} tidak ada di fixture`);

@@ -1,0 +1,2 @@
+HAPUS file ini dari proyekmu (kata "kasih" dihapus):
+  web/public/signs/kasih.jpg

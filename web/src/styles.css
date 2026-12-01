@@ -145,7 +145,7 @@ img, video, canvas, svg { max-width: 100%; }
 @media (prefers-reduced-motion: reduce) { .sb-wave[data-synthetic] i:nth-child(n) { animation: none; transform: scaleY(.5); } }
 
 
-/* ===== Dialog kosakata: tabel 9 kata (Teman Dengar) & galeri 9 foto isyarat (Teman Tuli) ===== */
+/* ===== Dialog kosakata: tabel 8 kata (Teman Dengar) & galeri 8 foto isyarat (Teman Tuli) ===== */
 .sb-vocab-btn { align-self: flex-start; text-align: left; }
 .sb-modal--wide { max-width: 52rem; }
 .sb-tablewrap { overflow-x: auto; border: 1px solid var(--sb-line); border-radius: var(--sb-radius-field); }

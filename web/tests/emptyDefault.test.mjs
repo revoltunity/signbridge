@@ -1,5 +1,5 @@
 // Model isyarat: default kosong; muncul hanya untuk kata terverifikasi dengan jumlah tangan sesuai kata;
-// kata di luar 9 kata -> "belum tersedia" (tanpa tangan). Teman Tuli: isyarat di luar 9 kata -> "belum tersedia" (teks + suara).
+// kata di luar 8 kata -> "belum tersedia" (tanpa tangan). Teman Tuli: isyarat di luar 8 kata -> "belum tersedia" (teks + suara).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -29,7 +29,7 @@ test('jumlah tangan yang tampil = jumlah tangan kata (rumah, sedang = 2; lainnya
   }
 });
 
-test('kata di luar 9: tidak ada tangan, dilaporkan available:false; kembali kosong setelah selesai', () => {
+test('kata di luar 8: tidak ada tangan, dilaporkan available:false; kembali kosong setelah selesai', () => {
   const { p } = mk(); const seen = []; p.subscribe(s => seen.push([s.word, s.available]));
   p.play(['pulang']);
   const st = p.sample(1500);

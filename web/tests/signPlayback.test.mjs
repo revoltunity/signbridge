@@ -13,19 +13,19 @@ const poses = parsePoses(json);
 const { rig } = await makeRig();
 const restPts = rig.restPoints.map(p => p.clone().sub(rig.restPoints[0]).divideScalar(rig.restPoints[9].distanceTo(rig.restPoints[0])));
 
-test('all 9 verified vocabulary words have a real data-derived pose and are available in the translator', () => {
-  assert.equal(poses.size, 9);
-  assert.deepEqual([...poses.keys()].sort(), ['kamu', 'kasih', 'makan', 'mari', 'rumah', 'saya', 'sedang', 'siapa', 'terima']);
-  assert.deepEqual(Object.keys(VERIFIED_SIGNS).sort(), ['kamu', 'kasih', 'makan', 'mari', 'rumah', 'saya', 'sedang', 'siapa', 'terima']);
-  for (const w of ['kamu', 'kasih', 'makan', 'mari', 'rumah', 'saya', 'sedang', 'siapa', 'terima']) {
+test('all 8 verified vocabulary words have a real data-derived pose and are available in the translator', () => {
+  assert.equal(poses.size, 8);
+  assert.deepEqual([...poses.keys()].sort(), ['kamu', 'makan', 'mari', 'rumah', 'saya', 'sedang', 'siapa', 'terima']);
+  assert.deepEqual(Object.keys(VERIFIED_SIGNS).sort(), ['kamu', 'makan', 'mari', 'rumah', 'saya', 'sedang', 'siapa', 'terima']);
+  for (const w of ['kamu', 'makan', 'mari', 'rumah', 'saya', 'sedang', 'siapa', 'terima']) {
     assert.ok(poses.has(w), `pose ${w} hilang`);
     assert.ok(VERIFIED_SIGNS[w]?.verified, `${w} belum terdaftar di VERIFIED_SIGNS`);
     const meta = poses.get(w).meta;
     // kata dengan dua tangan yang dipaksa (data dua-tangan nyata sangat sedikit) boleh <10 sampel, tetapi WAJIB ditandai
     assert.ok(meta.samplesUsed >= 10 && meta.averagedOver >= 5 && meta.verifiedSibi, `${w}: sampel terlalu sedikit / belum terverifikasi`);
   }
-  const r = translateTextToSigns('Saya mau makan, di rumah. Terima kasih');
-  assert.equal(r.availableCount, 5); // saya makan rumah terima kasih
+  const r = translateTextToSigns('Saya mau makan, di rumah. Terima');
+  assert.equal(r.availableCount, 4); // saya makan rumah terima
   assert.equal(r.pendingCount, 2);   // mau, di (belum terverifikasi -> tidak dimainkan)
   assert.equal(translateTextToSigns('tolong jalan nama selamat').availableCount, 0);
 });
@@ -123,8 +123,8 @@ test('whole-chain playback through the solver keeps joint rotations continuous (
   assert.ok(maxStep < 14, `lompatan ${maxStep.toFixed(1)} derajat`);
 });
 
-test('avatar fix: 9 kata terverifikasi, sisi benar, kata belum terverifikasi dikeluarkan', () => {
-  for (const w of ['kasih', 'makan', 'siapa']) {
+test('avatar fix: 8 kata terverifikasi, sisi benar, kata belum terverifikasi dikeluarkan', () => {
+  for (const w of ['makan', 'siapa']) {
     const { hands } = poses.get(w);
     assert.ok(hands.right && !hands.left, `${w}: satu tangan, tangan kanan`);
   }

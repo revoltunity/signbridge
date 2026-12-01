@@ -1,4 +1,4 @@
-// Kamera hanya boleh melaporkan 9 kata terverifikasi; isyarat lain ditolak jujur (tidak dipaksa jadi salah satu dari 9).
+// Kamera hanya boleh melaporkan 8 kata terverifikasi; isyarat lain ditolak jujur (tidak dipaksa jadi salah satu dari 8).
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -11,12 +11,12 @@ const VERIFIED = Object.keys(VERIFIED_SIGNS);
 const classes = JSON.parse(fs.readFileSync(new URL('../public/models/hand_mlp.json', import.meta.url), 'utf8')).classes;
 const probsFor = (label, p = 0.95) => { const a = new Float32Array(classes.length).fill((1 - p) / (classes.length - 1)); a[classes.indexOf(label)] = p; return a; };
 
-test('ada tepat 9 kata terverifikasi dan semuanya ada di kelas model', () => {
-  assert.equal(VERIFIED.length, 9);
+test('ada tepat 8 kata terverifikasi dan semuanya ada di kelas model', () => {
+  assert.equal(VERIFIED.length, 8);
   for (const w of VERIFIED) assert.ok(classes.map(c => c.toLowerCase()).includes(w), `${w} tidak ada di model`);
 });
 
-test('kata lama di luar 9 (mis. Pulang, Nama, Jalan) tidak pernah dikonfirmasi, walau yakin 95%', () => {
+test('kata lama di luar 8 (mis. Pulang, Nama, Jalan) tidak pernah dikonfirmasi, walau yakin 95%', () => {
   for (const old of classes.filter(c => !VERIFIED.includes(c.toLowerCase()))) {
     const d = decide(probsFor(old), classes, { allowedLabels: VERIFIED, minConfidence: 0.5, minMargin: 0.2 });
     assert.equal(d.status, 'unverified', `${old} lolos`);

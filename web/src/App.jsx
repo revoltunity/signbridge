@@ -102,8 +102,8 @@ export default function App() {
   const [videoAspect, setVideoAspect] = useState(0);
   const [status, setStatus] = useState('');
   const [aboutOpen, setAboutOpen] = useState(false);
-  const [wordsOpen, setWordsOpen] = useState(false);      // Teman Dengar: tabel 9 kata
-  const [galleryOpen, setGalleryOpen] = useState(false);  // Teman Tuli: 9 foto isyarat
+  const [wordsOpen, setWordsOpen] = useState(false);      // Teman Dengar: tabel 8 kata
+  const [galleryOpen, setGalleryOpen] = useState(false);  // Teman Tuli: 8 foto isyarat
   useEffect(() => {
     if (!aboutOpen && !wordsOpen && !galleryOpen) return undefined;
     const onKey = e => { if (e.key === 'Escape') { setAboutOpen(false); setWordsOpen(false); setGalleryOpen(false); } };
@@ -281,7 +281,7 @@ export default function App() {
             } else if (event.status === 'confirmed') {
               setStatus(`Duplikat diabaikan: ${event.label}`);
             } else if (event.status === 'unverified') {
-              // Isyarat di luar 9 kata: jawab jujur "belum tersedia" (teks + suara), tidak menebak.
+              // Isyarat di luar 8 kata: jawab jujur "belum tersedia" (teks + suara), tidak menebak.
               if (autoSpeakRef.current) speakIndonesian(NOT_AVAILABLE_SPEECH);
               setStatus('Isyarat ini belum tersedia. Sistem hanya mengenali kata terverifikasi dan tidak menebak.');
             } else {
@@ -505,7 +505,7 @@ export default function App() {
   const wordChips = (signResult?.words || []).filter(w => w.status !== 'punctuation');
   const missingWords = wordChips.filter(w => w.status !== 'available');
   const playableWords = (signResult?.words || []).filter(w => w.status === 'available');
-  // Pesan di area model: default kosong; "belum tersedia" untuk kata di luar 9 kata terverifikasi.
+  // Pesan di area model: default kosong; "belum tersedia" untuk kata di luar 8 kata terverifikasi.
   const stageMessage = signCurrent.word && !signCurrent.available
     ? `Kata "${signCurrent.word}" belum tersedia`
     : !signCurrent.word && wordChips.length > 0 && playableWords.length === 0

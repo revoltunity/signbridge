@@ -59,7 +59,7 @@ Kedua alur terpisah. Pose di `sign_poses.json` diturunkan dari foto dataset Sign
 | Antarmuka | React 18, Vite 6, CSS kustom (Plus Jakarta Sans) |
 | Avatar 3D | three.js, @react-three/fiber, @react-three/drei, model tangan GLB |
 | Deteksi tangan | MediaPipe HandLandmarker (WASM, berjalan di browser) |
-| Pengenalan isyarat | MLP landmark statis (131 fitur; 25 kelas di model, hanya 9 kata terverifikasi yang boleh dilaporkan), dilatih dengan Python dan scikit-learn |
+| Pengenalan isyarat | MLP landmark statis (131 fitur; 25 kelas di model, hanya 8 kata terverifikasi yang boleh dilaporkan), dilatih dengan Python dan scikit-learn |
 | Suara | Web Speech API (pengenalan suara dan pembaca suara), Web Audio API untuk gelombang (di laptop) |
 | Ikon | lucide-react |
 | Pengujian | skrip `node` (11 suite) |
@@ -82,8 +82,8 @@ Pemrosesan kamera dan model berjalan di perangkat pengguna, dan model deteksi ta
 
 ## Batasan yang diketahui
 
-- **Kosakata avatar:** 9 kata yang sudah diverifikasi (kamu, kasih, makan, mari, rumah, saya, sedang, siapa, terima). Kata lain ditandai "belum tersedia".
-- **Model kamera:** hanya melaporkan 9 kata terverifikasi (kelas lain di model hanya dipakai untuk menolak isyarat di luar daftar). Hanya **pose tangan statis**. Isyarat yang bergantung pada gerakan tidak dapat dijamin benar.
+- **Kosakata avatar:** 8 kata yang sudah diverifikasi (kamu, makan, mari, rumah, saya, sedang, siapa, terima). Kata lain ditandai "belum tersedia".
+- **Model kamera:** hanya melaporkan 8 kata terverifikasi (kelas lain di model hanya dipakai untuk menolak isyarat di luar daftar). Hanya **pose tangan statis**. Isyarat yang bergantung pada gerakan tidak dapat dijamin benar.
 - **Akurasi:** validasi 98,98% dan uji 95,20% pada data sendiri. Pembagian train/validasi/test memakai heuristik blok nomor foto, sehingga angka ini cenderung optimistis dan bukan akurasi di dunia nyata.
 - Kamera dan mikrofon memerlukan HTTPS atau localhost, dan pengenalan suara bergantung pada dukungan browser. Model MediaPipe `hand_landmarker.task` disertakan di `web/public/models/` (Google hanya dipakai sebagai cadangan).
 

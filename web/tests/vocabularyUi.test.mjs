@@ -7,8 +7,8 @@ import { VERIFIED_SIGNS } from '../src/lib/signText.js';
 const read = p => fs.readFileSync(new URL(p, import.meta.url));
 const txt = p => read(p).toString('utf8');
 
-test('9 kata terverifikasi = 9 foto isyarat (tidak kurang, tidak lebih)', () => {
-  assert.equal(VERIFIED_WORD_LIST.length, 9);
+test('8 kata terverifikasi = 8 foto isyarat (tidak kurang, tidak lebih)', () => {
+  assert.equal(VERIFIED_WORD_LIST.length, 8);
   assert.deepEqual(Object.keys(SIGN_PHOTO_FILES).sort(), Object.keys(VERIFIED_SIGNS).sort());
 });
 
