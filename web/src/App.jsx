@@ -95,7 +95,7 @@ export default function App() {
   const [listening, setListening] = useState(false);
   const [cameraOn, setCameraOn] = useState(false);
   const [cameraError, setCameraError] = useState('');
-  const [stageEnabled, setStageEnabled] = useState(false);
+  const [stageEnabled] = useState(true);   // avatar dimuat langsung di tab Teman Dengar (detektor tangan tidak ikut dimuat di sana)
   const insecure = typeof window !== 'undefined' && window.isSecureContext === false;
   const [videoAspect, setVideoAspect] = useState(0);
   const [status, setStatus] = useState('');
@@ -148,16 +148,27 @@ export default function App() {
       else { setDetectorState('error'); setDetectorNote(detector.message || 'gagal'); }
       if (model.status === 'ready') { setModelState('ready'); setModelNote(`${model.value.classes.length} kata`); }
       else { setModelState('error'); setModelNote(model.message || 'gagal'); }
-      setStageEnabled(true);
     });
     return () => { active = false; };
   }, []);
 
+  // Satu keluarga model aktif pada satu waktu (hemat memori & GPU di HP):
+  //  - tab Teman Tuli (SIBI → Indonesia): detektor tangan + model kata dimuat; avatar 3D dilepas (lihat render Hand3D).
+  //  - tab Teman Dengar (Indonesia → SIBI): kamera dimatikan, detektor tangan + model kata dibuang; avatar 3D dimuat.
   useEffect(() => {
-    const stop = runWarmUp();
-    const timer = window.setTimeout(() => setStageEnabled(true), 12000);   // jangan tahan avatar selamanya bila jaringan lambat
-    return () => { stop(); window.clearTimeout(timer); };
-  }, [runWarmUp]);
+    if (mode === 'camera') {
+      player.stop();
+      window.speechSynthesis?.cancel();
+      recognitionRef.current?.abort?.();
+      meterTokenRef.current += 1; meterStopRef.current?.();
+      return runWarmUp();
+    }
+    if (streamRef.current) stopCamera();
+    closeHandExtractor();
+    resetWarmUp();
+    setDetectorState('off'); setModelState('off'); setDetectorNote(''); setModelNote('');
+    return undefined;
+  }, [mode, runWarmUp]);
 
   const retryModels = () => { resetWarmUp(); runWarmUp(); };
 
