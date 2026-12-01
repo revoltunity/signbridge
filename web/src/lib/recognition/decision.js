@@ -21,9 +21,15 @@ export function decide(probs, classNames, options = {}) {
   const cfg = { ...DECISION, ...options };
   const top = topCandidates(probs, classNames, 3);
   const margin = top[0].probability - (top[1]?.probability ?? 0);
-  const confirmed = top[0].probability >= cfg.minConfidence && margin >= cfg.minMargin;
-  return { status: confirmed ? 'confirmed' : 'uncertain', label: top[0].label, index: top[0].index,
-           confidence: top[0].probability, margin, candidates: top };
+  // Kosakata terverifikasi (opsional). Kelas lain di model tetap ikut dihitung sebagai "penyerap" supaya isyarat di luar
+  // kosakata TIDAK dipaksa menjadi salah satu kata terverifikasi; kelas itu tidak pernah dikonfirmasi maupun ditampilkan.
+  const allowed = cfg.allowedLabels ? new Set([...cfg.allowedLabels].map(w => String(w).toLowerCase())) : null;
+  const isAllowed = label => !allowed || allowed.has(String(label).toLowerCase());
+  const inVocabulary = isAllowed(top[0].label);
+  const confirmed = inVocabulary && top[0].probability >= cfg.minConfidence && margin >= cfg.minMargin;
+  const candidates = allowed ? topCandidates(probs, classNames, classNames.length).filter(c => isAllowed(c.label)).slice(0, 3) : top;
+  return { status: !inVocabulary ? 'unverified' : confirmed ? 'confirmed' : 'uncertain', label: top[0].label, index: top[0].index,
+           confidence: top[0].probability, margin, candidates };
 }
 
 /** Penekan duplikat: label yang sama dalam jendela waktu singkat setelah isyarat sebelumnya diabaikan. */

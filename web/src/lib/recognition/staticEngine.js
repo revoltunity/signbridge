@@ -5,7 +5,7 @@ import { decide, averageProbabilities, createDuplicateGuard } from './decision.j
 /**
  * Mesin pose statis: tiap frame -> probabilitas -> rata-rata jendela pendek -> label dikonfirmasi bila stabil.
  * Satu isyarat = satu hasil; setelah dikonfirmasi, tangan harus turun dulu sebelum isyarat berikutnya.
- * Event: {type:'state', state}, {type:'result', status:'confirmed'|'uncertain', label, confidence, margin, candidates, duplicate, activeSec}.
+ * Event: {type:'state', state}, {type:'result', status:'confirmed'|'uncertain'|'unverified' (di luar kosakata terverifikasi), label, confidence, margin, candidates, duplicate, activeSec}.
  */
 export function createStaticEngine({ model, onEvent = () => {}, decision = {}, config = STATIC, rearmAfterConfirm = false }) {
   const predict = createMlp(model);
@@ -30,7 +30,7 @@ export function createStaticEngine({ model, onEvent = () => {}, decision = {}, c
       lastT = t;
       if (!hands || hands.length === 0) {
         if (state === 'recording' && t - lastHandT >= config.endGapSec) {
-          if (!done && lastHandT - startT >= config.minActiveSec && best) emit('uncertain', { ...best, status: 'uncertain' }, lastHandT, false);
+          if (!done && lastHandT - startT >= config.minActiveSec && best) emit(best.status === 'unverified' ? 'unverified' : 'uncertain', { ...best }, lastHandT, false);
           resetSeg(); heldLabel = null; setState('idle');
         }
         return;

@@ -2,7 +2,7 @@
 
 Penerjemah dua arah antara **Bahasa Indonesia** dan **SIBI** (Sistem Isyarat Bahasa Indonesia) yang berjalan di browser, untuk membantu komunikasi di kelas inklusif.
 
-- **Website:** `[ISI TAUTAN DEPLOYMENT DI SINI]`
+- **Website:** `[signbridge.web.id]`
 - **Sub-tema:** Minimnya Akses Pendidikan Inklusif bagi Anak Berkebutuhan Khusus (Website Development)
 - **Status:** tahap pengembangan; kosakata masih terbatas (lihat [Batasan](#batasan-yang-diketahui))
 
@@ -27,15 +27,15 @@ Aplikasi punya dua halaman, dipilih lewat tab di bagian atas.
 ### Teman Dengar (Indonesia → SIBI)
 Untuk orang yang mendengar agar dapat "berbicara" dengan pengguna SIBI.
 - Input teks atau suara (tombol "Tekan untuk bicara"). Teks hasil suara mengisi kotak teks secara bertahap.
-- Saat merekam, gelombang suara bergerak sesuai suara yang masuk dari mikrofon.
+- Saat merekam, gelombang suara ditampilkan. Di laptop gelombang mengikuti volume mikrofon; di ponsel gelombang berupa animasi agar mikrofon tidak berebut dengan pengenal suara.
 - Setiap kata diperagakan oleh avatar tangan 3D secara otomatis, tanpa perlu menekan tombol terjemahkan. Tombol "Putar ulang" dan "Berhenti" tersedia.
 - Kata yang belum tersedia ditandai di daftar kata, disertai keterangan dan tombol "Cek kata yang tersedia".
 
 ### Teman Tuli (SIBI → Indonesia)
 Untuk pengguna SIBI agar isyaratnya terbaca sebagai teks dan suara.
 - Kamera membaca isyarat tangan; hasilnya tampil sebagai teks.
+- Isyarat yang tidak cocok dengan kata terverifikasi tidak ditebak: aplikasi menampilkan "Isyarat belum terverifikasi".
 - **Suara otomatis:** saat hidup, setiap kata yang dikenali langsung dibacakan; saat mati, tombol "Dengarkan" membacakan hasil. Pilihan saklar disimpan di browser.
-- **Ambang keyakinan** dapat diatur agar pengenalan lebih ketat atau lebih longgar.
 
 ## Cara kerja
 
@@ -44,7 +44,13 @@ Teman Dengar : teks/suara -> parser teks -> pose per kata -> avatar tangan 3D
 Teman Tuli   : kamera -> MediaPipe HandLandmarker -> MLP (pose tangan statis) -> teks -> suara
 ```
 
-Kedua alur terpisah. Pose di `sign_poses.json` diturunkan dari foto dataset SignBridge, dan hanya kata yang sudah dicocokkan dengan SIBI web Kementerian yang diperagakan.
+Kedua alur terpisah. Pose di `sign_poses.json` diturunkan dari foto dataset SignBridge, dan hanya kata yang sudah dicocokkan dengan SIBI web Kementerian yang diperagakan. Sumber referensi dataset dan verifikasi dijelaskan di bagian [Sumber data dan verifikasi](#sumber-data-dan-verifikasi).
+
+## Sumber data dan verifikasi
+
+- **Referensi dataset:** dataset SignBridge mendapat referensi dari dataset publik *Isyarat Kata SIBI* di Kaggle oleh zalfahumaira: <https://www.kaggle.com/datasets/zalfahumaira/isyarat-kata-sibi>.
+- **Verifikasi kata:** setiap kata dicocokkan dengan web resmi SIBI Kementerian Pendidikan Dasar dan Menengah (PKPLK): <https://pkplk.kemendikdasmen.go.id/sibi/>. Hanya kata yang sudah dicocokkan yang masuk kosakata terverifikasi (avatar dan kamera).
+- Pencocokan dilakukan untuk bentuk isyarat statis (satu pose per kata). Gerakan dinamis belum diverifikasi.
 
 ## Tech stack
 
@@ -53,8 +59,8 @@ Kedua alur terpisah. Pose di `sign_poses.json` diturunkan dari foto dataset Sign
 | Antarmuka | React 18, Vite 6, CSS kustom (Plus Jakarta Sans) |
 | Avatar 3D | three.js, @react-three/fiber, @react-three/drei, model tangan GLB |
 | Deteksi tangan | MediaPipe HandLandmarker (WASM, berjalan di browser) |
-| Pengenalan isyarat | MLP landmark statis (131 fitur, 9 kata), dilatih dengan Python dan scikit-learn |
-| Suara | Web Speech API (pengenalan suara dan pembaca suara), Web Audio API untuk gelombang |
+| Pengenalan isyarat | MLP landmark statis (131 fitur; 25 kelas di model, hanya 9 kata terverifikasi yang boleh dilaporkan), dilatih dengan Python dan scikit-learn |
+| Suara | Web Speech API (pengenalan suara dan pembaca suara), Web Audio API untuk gelombang (di laptop) |
 | Ikon | lucide-react |
 | Pengujian | skrip `node` (11 suite) |
 
@@ -77,7 +83,7 @@ Pemrosesan kamera dan model berjalan di perangkat pengguna, dan model deteksi ta
 ## Batasan yang diketahui
 
 - **Kosakata avatar:** 9 kata yang sudah diverifikasi (kamu, kasih, makan, mari, rumah, saya, sedang, siapa, terima). Kata lain ditandai "belum tersedia".
-- **Model kamera:** mengenali 9 kata, tetapi hanya **pose tangan statis**. Isyarat yang bergantung pada gerakan tidak dapat dijamin benar.
+- **Model kamera:** hanya melaporkan 9 kata terverifikasi (kelas lain di model hanya dipakai untuk menolak isyarat di luar daftar). Hanya **pose tangan statis**. Isyarat yang bergantung pada gerakan tidak dapat dijamin benar.
 - **Akurasi:** validasi 98,98% dan uji 95,20% pada data sendiri. Pembagian train/validasi/test memakai heuristik blok nomor foto, sehingga angka ini cenderung optimistis dan bukan akurasi di dunia nyata.
 - Kamera dan mikrofon memerlukan HTTPS atau localhost, dan pengenalan suara bergantung pada dukungan browser. Model MediaPipe `hand_landmarker.task` disertakan di `web/public/models/` (Google hanya dipakai sebagai cadangan).
 
@@ -127,4 +133,4 @@ Halaman preview dev (`sign-avatar-preview.html`, `rig-calibration-preview.html`,
 
 ## Orisinalitas dan penggunaan AI
 
-Karya ini dikerjakan tim untuk lomba ini dan belum dipublikasikan di tempat lain. Tim menggunakan alat AI sebagai bantuan pengembangan kode dan dokumentasi, dan bertanggung jawab atas hasil akhirnya. Atribusi model tangan 3D dan komponen pihak ketiga ada di `THIRD_PARTY.md`.
+Karya ini dikerjakan tim untuk lomba ini dan belum dipublikasikan di tempat lain. Tim menggunakan alat AI sebagai bantuan pengembangan kode dan dokumentasi, dan bertanggung jawab atas hasil akhirnya. Atribusi model tangan 3D dan komponen pihak ketiga ada di `THIRD_PARTY.md`; referensi dataset dan sumber verifikasi kata ada di bagian [Sumber data dan verifikasi](#sumber-data-dan-verifikasi).

@@ -146,7 +146,7 @@ export default function App() {
       if (!active || detector.status === 'cancelled') return;
       if (detector.status === 'ready') { setDetectorState('ready'); setDetectorNote(detector.delegate === 'CPU' ? 'CPU' : 'GPU'); }
       else { setDetectorState('error'); setDetectorNote(detector.message || 'gagal'); }
-      if (model.status === 'ready') { setModelState('ready'); setModelNote(`${model.value.classes.length} kata`); }
+      if (model.status === 'ready') { setModelState('ready'); setModelNote(`${REGISTERED_WORDS.length} kata terverifikasi`); }
       else { setModelState('error'); setModelNote(model.message || 'gagal'); }
     });
     return () => { active = false; };
@@ -250,7 +250,7 @@ export default function App() {
         setModelNote(mdl.message || 'gagal');
       } else {
         setModelState('ready');
-        setModelNote(`${mdl.value.classes.length} kata`);
+        setModelNote(`${REGISTERED_WORDS.length} kata terverifikasi`);
       }
 
       if (detResult.status !== 'ready' || mdl.status !== 'ready') {
@@ -261,7 +261,7 @@ export default function App() {
       const preset = SENSITIVITY_PRESETS[sensitivityRef.current];
       const engine = createStaticEngine({
         model: mdl.value,
-        decision: { minConfidence: preset.minConfidence, minMargin: preset.minMargin },
+        decision: { minConfidence: preset.minConfidence, minMargin: preset.minMargin, allowedLabels: REGISTERED_WORDS },   // hanya kata terverifikasi
         rearmAfterConfirm: true,
         onEvent: event => {
           if (cancelled) return;
@@ -276,6 +276,8 @@ export default function App() {
               else setStatus(`Isyarat dikenali: ${event.label}`);
             } else if (event.status === 'confirmed') {
               setStatus(`Duplikat diabaikan: ${event.label}`);
+            } else if (event.status === 'unverified') {
+              setStatus('Isyarat ini belum terverifikasi, jadi tidak diterjemahkan. Sistem tidak menebak.');
             } else {
               setStatus('Isyarat belum dikenali dengan yakin. Coba ulangi.');
             }
@@ -642,8 +644,10 @@ export default function App() {
             {recognizerReady && <p className="sb-note" role="status">{phaseText}</p>}
             {lastResult?.status === 'confirmed' && !lastResult.duplicate
               ? <><p className="sb-result__text">{lastResult.label}</p><p className="sb-note">Keyakinan model: {(lastResult.confidence * 100).toFixed(1)}% · selisih kandidat ke-2: {(lastResult.margin * 100).toFixed(1)}%</p></>
+              : lastResult?.status === 'unverified'
+                ? <><p className="sb-result__text sb-result__text--quiet">Isyarat belum terverifikasi</p><p className="sb-note">Isyarat ini tidak cocok dengan {REGISTERED_WORDS.length} kata terverifikasi ({REGISTERED_WORDS.join(', ')}), jadi tidak diterjemahkan. Sistem tidak menebak kata lain.</p></>
               : lastResult
-                ? <><p className="sb-result__text sb-result__text--quiet">{lastResult.status === 'confirmed' ? `${lastResult.label} (duplikat diabaikan)` : 'Belum yakin'}</p><p className="sb-note">Kandidat (belum terkonfirmasi): {lastResult.candidates.map(c => `${c.label} ${(c.probability * 100).toFixed(0)}%`).join(' · ')}</p></>
+                ? <><p className="sb-result__text sb-result__text--quiet">{lastResult.status === 'confirmed' ? `${lastResult.label} (duplikat diabaikan)` : 'Belum yakin'}</p>{lastResult.status !== 'confirmed' && <p className="sb-note">Belum cukup yakin untuk menerjemahkan.{lastResult.candidates.length > 0 ? ` Kandidat terverifikasi: ${lastResult.candidates.map(c => `${c.label} ${(c.probability * 100).toFixed(0)}%`).join(' · ')}.` : ''}</p>}</>
                 : <p className="sb-result__text sb-result__text--quiet">Belum ada teks.</p>}
           </div>
 
