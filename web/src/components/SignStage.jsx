@@ -36,7 +36,9 @@ function HandRig({ side, player, boneMap }) {
   useFrame(() => {
     if (!rig || rig.error || !rest || !holder.current) return;
     const state = player.sample();
-    const { a, b, f } = state.hands[side];
+    const { a, b, f, visible } = state.hands[side];
+    holder.current.visible = !!visible;          // default kosong; muncul hanya untuk kata terverifikasi (1 atau 2 tangan)
+    if (!visible) return;
     const solved = solveHandBlend(rig, side, a ?? rest.pose, b ?? rest.pose, f, rig.rootParentWorldQ);
     if (!solved) return;
     rig.root.quaternion.copy(solved.local.get(rig.root.name));
@@ -48,7 +50,7 @@ function HandRig({ side, player, boneMap }) {
 
   if (rig?.error) return <Html center><span style={{ color: '#991b1b' }}>{rig.error}</span></Html>;
   return (
-    <group ref={holder}>
+    <group ref={holder} visible={false}>
       {/* Skala tampilan terpisah dari solver agar ukuran tangan tidak mengubah koordinat pose. */}
       <group scale={0.58}>
         <primitive object={scene} />
@@ -116,3 +118,4 @@ export default function SignStage({ player, caption = '', height = 380, onLost }
     </div>
   );
 }
+

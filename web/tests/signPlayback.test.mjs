@@ -78,11 +78,12 @@ test('player timeline: starts from rest, blends smoothly, holds word, relaxes at
   const s0 = player.sample(0);
   assert.equal(s0.word, 'saya'); assert.equal(s0.hands.right.a, null); assert.ok(s0.hands.right.f < 0.01);
   assert.ok(player.sample(1500).hands.left.f >= 0.999);          // di tengah kata: pose penuh
-  assert.equal(player.sample(2100).word, 'rumah');               // kata kedua (kata tak dikenal dibuang)
-  assert.equal(player.sample(4100).word, 'makan');
-  const end = player.sample(6000 + 2500);
+  assert.equal(player.sample(2100).word, 'xyz-bukan-kata');       // kata tak dikenal tetap punya slot ("belum tersedia"), tanpa pose
+  assert.equal(player.sample(4100).word, 'rumah');
+  assert.equal(player.sample(6100).word, 'makan');
+  const end = player.sample(8000 + 2500);
   assert.equal(end.word, null);
-  assert.deepEqual(seen, ['saya', 'rumah', 'makan', null]);
+  assert.deepEqual(seen, ['saya', 'xyz-bukan-kata', 'rumah', 'makan', null]);
   // kontinuitas: pose tidak melompat di batas kata
   const rest = (s) => restHandPose(s, restPts);
   let prev = null, maxJump = 0;

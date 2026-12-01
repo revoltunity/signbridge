@@ -73,28 +73,39 @@ export function createSignPlayer({ poses = new Map(), wordMs = 2000, transitionM
     get playing() { return startedAt !== null && lastIndex !== -1; },
     has: word => poses.has(word),
     subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
+    /**
+     * Urutan memuat SEMUA kata. Kata tanpa pose terverifikasi tetap memakai satu slot waktu dan dilaporkan
+     * `available: false` (tidak ada tangan; UI menampilkan "belum tersedia"); pose tidak pernah dikarang.
+     */
     play(words) {
-      sequence = words.filter(w => poses.has(w));
+      sequence = words.slice();
       startedAt = sequence.length ? now() : null;
       lastIndex = -2;
-      if (!sequence.length) emit({ index: -1, word: null, playing: false });
+      if (!sequence.length) emit({ index: -1, word: null, available: false, playing: false });
     },
-    stop() { sequence = []; startedAt = null; lastIndex = -2; emit({ index: -1, word: null, playing: false }); },
-    /** State at time `t` (ms). hands[side] = { a, b, f } where null means the neutral rest pose. */
+    stop() { sequence = []; startedAt = null; lastIndex = -2; emit({ index: -1, word: null, available: false, playing: false }); },
+    /**
+     * State at time `t` (ms). hands[side] = { a, b, f, visible } where null a/b means the neutral rest pose.
+     * `visible`: tangan hanya ditampilkan bila kata sekarang punya pose untuk sisi itu (atau sedang bertransisi keluar).
+     * Default (belum ada kata) = tidak ada tangan sama sekali.
+     */
     sample(t = now()) {
-      if (startedAt === null) return { index: -1, word: null, playing: false, hands: { right: { a: null, b: null, f: 1 }, left: { a: null, b: null, f: 1 } } };
+      if (startedAt === null) return { index: -1, word: null, available: false, playing: false, hands: { right: { a: null, b: null, f: 1, visible: false }, left: { a: null, b: null, f: 1, visible: false } } };
       const elapsed = Math.max(0, t - startedAt);
       const n = sequence.length;
       const index = Math.min(n, Math.floor(elapsed / wordMs));
       const f = smooth((elapsed - index * wordMs) / transitionMs);
       const hands = {};
-      for (const side of SIDES) hands[side] = { a: poseFor(index - 1, side), b: poseFor(index, side), f: index >= n && elapsed - n * wordMs > transitionMs * 2 ? 1 : f };
+      for (const side of SIDES) {
+        const a = poseFor(index - 1, side), b = poseFor(index, side);
+        hands[side] = { a, b, f: index >= n && elapsed - n * wordMs > transitionMs * 2 ? 1 : f, visible: b !== null || (a !== null && f < 0.999) };
+      }
       const visible = index < n ? index : -1;
       if (visible !== lastIndex) {
         lastIndex = visible;
-        emit({ index: visible, word: visible >= 0 ? sequence[visible] : null, playing: visible >= 0, total: n });
+        emit({ index: visible, word: visible >= 0 ? sequence[visible] : null, available: visible >= 0 && poses.has(sequence[visible]), playing: visible >= 0, total: n });
       }
-      return { index: visible, word: visible >= 0 ? sequence[visible] : null, playing: visible >= 0, hands };
+      return { index: visible, word: visible >= 0 ? sequence[visible] : null, available: visible >= 0 && poses.has(sequence[visible]), playing: visible >= 0, hands };
     },
   };
 }

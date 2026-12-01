@@ -14,6 +14,7 @@ import VocabularyDialog from './components/VocabularyDialog.jsx';
 
 // Avatar 3D (three.js + GLB ±1 MB; tekstur sudah diperkecil agar muat di memori GPU HP) dimuat malas dan baru setelah detektor/model kata siap, agar unduhan
 // pengenalan tidak berebut bandwidth dengan avatar di HP.
+const NOT_AVAILABLE_SPEECH = 'Isyarat belum tersedia';
 const Hand3D = lazy(() => import('./components/Hand3D'));
 const BASE = import.meta.env?.BASE_URL ?? '/';
 
@@ -126,6 +127,7 @@ export default function App() {
   const [autoSpeak, setAutoSpeak] = useState(readAutoSpeak);
   const autoSpeakRef = useRef(autoSpeak);
   const [signProgress, setSignProgress] = useState(-1);
+  const [signCurrent, setSignCurrent] = useState({ word: null, available: false });
 
   const output = confirmed.join(' ');
   const recognizerReady = detectorState === 'ready' && modelState === 'ready';
@@ -181,9 +183,10 @@ export default function App() {
       parsePoses(json).forEach((v, k) => player.poses.set(k, v));
       setPosesReady(true);
     }).catch(() => setStatus('Data pose isyarat (sign_poses.json) gagal dimuat.'));
-    const off = player.subscribe(({ word, index, total }) => {
-      setSignCaption(word ? `${index + 1} / ${total} · ${word.toUpperCase()}` : '');
+    const off = player.subscribe(({ word, index, total, available }) => {
+      setSignCaption(word ? `${index + 1} / ${total} · ${word.toUpperCase()}${available ? '' : ' · belum tersedia'}` : '');
       setSignProgress(word ? index : -1);
+      setSignCurrent({ word: word ?? null, available: !!available });
     });
     return () => { active = false; off(); player.stop(); };
   }, [player]);
@@ -202,8 +205,7 @@ export default function App() {
     const timer = window.setTimeout(() => {
       const result = translateTextToSigns(text);
       setSignResult(result);
-      const playable = result.words.filter(w => w.status === 'available').map(w => w.normalized);
-      player.play(playable);
+      player.play(result.words.filter(w => w.status !== 'punctuation').map(w => w.normalized));   // semua kata; yang belum terverifikasi = "belum tersedia"
       setStatus('');
     }, 650);
     return () => window.clearTimeout(timer);
@@ -279,7 +281,9 @@ export default function App() {
             } else if (event.status === 'confirmed') {
               setStatus(`Duplikat diabaikan: ${event.label}`);
             } else if (event.status === 'unverified') {
-              setStatus('Isyarat ini belum terverifikasi, jadi tidak diterjemahkan. Sistem tidak menebak.');
+              // Isyarat di luar 9 kata: jawab jujur "belum tersedia" (teks + suara), tidak menebak.
+              if (autoSpeakRef.current) speakIndonesian(NOT_AVAILABLE_SPEECH);
+              setStatus('Isyarat ini belum tersedia. Sistem hanya mengenali kata terverifikasi dan tidak menebak.');
             } else {
               setStatus('Isyarat belum dikenali dengan yakin. Coba ulangi.');
             }
@@ -484,14 +488,14 @@ export default function App() {
     }
     const result = translateTextToSigns(input);
     setSignResult(result);
-    const playable = result.words.filter(w => w.status === 'available').map(w => w.normalized);
-    player.play(playable);
+    player.play(result.words.filter(w => w.status !== 'punctuation').map(w => w.normalized));
     setStatus('');
   };
 
   const readOutput = () => {
-    if (!output) return;
-    if (!speakIndonesian(output)) setStatus('Fitur suara tidak tersedia di browser ini.');
+    const text = lastResult?.status === 'unverified' ? NOT_AVAILABLE_SPEECH : output;
+    if (!text) return;
+    if (!speakIndonesian(text)) setStatus('Fitur suara tidak tersedia di browser ini.');
   };
 
   const phaseText = phase === 'recording'
@@ -501,6 +505,12 @@ export default function App() {
   const wordChips = (signResult?.words || []).filter(w => w.status !== 'punctuation');
   const missingWords = wordChips.filter(w => w.status !== 'available');
   const playableWords = (signResult?.words || []).filter(w => w.status === 'available');
+  // Pesan di area model: default kosong; "belum tersedia" untuk kata di luar 9 kata terverifikasi.
+  const stageMessage = signCurrent.word && !signCurrent.available
+    ? `Kata "${signCurrent.word}" belum tersedia`
+    : !signCurrent.word && wordChips.length > 0 && playableWords.length === 0
+      ? (missingWords.length === 1 ? `Kata "${missingWords[0].word}" belum tersedia` : 'Kata-kata ini belum tersedia')
+      : !signCurrent.word && wordChips.length === 0 ? 'Tulis kata terverifikasi, isyaratnya muncul di sini' : '';
 
   return (
     <main className="sb-page">
@@ -587,15 +597,16 @@ export default function App() {
               : stageEnabled
               ? <ModelBoundary><Suspense fallback={<span>Memuat model tangan…</span>}><Hand3D player={player} caption="" /></Suspense></ModelBoundary>
               : <span>Menyiapkan pengenalan isyarat…</span>}
+            {mode === 'text' && stageMessage && <p className="sb-stage__empty" role="status">{stageMessage}</p>}
           </div>
-          {playableWords.length > 0 && (
+          {wordChips.length > 0 && (
             <div className="sb-chips">
-              {playableWords.map((item, i) => (
+              {wordChips.map((item, i) => (
                 <span
                   key={item.id}
-                  className={`sb-chip ${signProgress === i ? 'sb-chip--active' : signProgress > i ? 'sb-chip--done' : ''}`}
+                  className={`sb-chip ${item.status !== 'available' ? 'sb-chip--missing' : signProgress === i ? 'sb-chip--active' : signProgress > i ? 'sb-chip--done' : ''}`}
                   aria-current={signProgress === i ? 'true' : undefined}
-                >{item.word}</span>
+                >{item.word}{item.status !== 'available' ? ' · belum tersedia' : ''}</span>
               ))}
             </div>
           )}
@@ -650,7 +661,7 @@ export default function App() {
             {lastResult?.status === 'confirmed' && !lastResult.duplicate
               ? <><p className="sb-result__text">{lastResult.label}</p><p className="sb-note">Keyakinan model: {(lastResult.confidence * 100).toFixed(1)}% · selisih kandidat ke-2: {(lastResult.margin * 100).toFixed(1)}%</p></>
               : lastResult?.status === 'unverified'
-                ? <><p className="sb-result__text sb-result__text--quiet">Isyarat belum terverifikasi</p><p className="sb-note">Isyarat ini tidak cocok dengan {REGISTERED_WORDS.length} kata terverifikasi ({REGISTERED_WORDS.join(', ')}), jadi tidak diterjemahkan. Sistem tidak menebak kata lain.</p></>
+                ? <><p className="sb-result__text sb-result__text--quiet">Belum tersedia</p><p className="sb-note">Isyarat ini belum tersedia: tidak cocok dengan {REGISTERED_WORDS.length} kata terverifikasi ({REGISTERED_WORDS.join(', ')}), jadi tidak diterjemahkan. Sistem tidak menebak kata lain.</p></>
               : lastResult
                 ? <><p className="sb-result__text sb-result__text--quiet">{lastResult.status === 'confirmed' ? `${lastResult.label} (duplikat diabaikan)` : 'Belum yakin'}</p>{lastResult.status !== 'confirmed' && <p className="sb-note">Belum cukup yakin untuk menerjemahkan.{lastResult.candidates.length > 0 ? ` Kandidat terverifikasi: ${lastResult.candidates.map(c => `${c.label} ${(c.probability * 100).toFixed(0)}%`).join(' · ')}.` : ''}</p>}</>
                 : <p className="sb-result__text sb-result__text--quiet">Belum ada teks.</p>}
@@ -663,7 +674,7 @@ export default function App() {
             </div>
             <p className="sb-note">{autoSpeak ? 'Setiap kata yang dikenali langsung dibacakan.' : 'Tekan Dengarkan untuk membacakan hasil.'}</p>
             {!autoSpeak && (
-              <button type="button" className="sb-btn sb-btn--secondary sb-btn--listen is-shown" onClick={readOutput} disabled={!output}>
+              <button type="button" className="sb-btn sb-btn--secondary sb-btn--listen is-shown" onClick={readOutput} disabled={!output && lastResult?.status !== 'unverified'}>
                 <Volume2 size={20} aria-hidden="true" /> Dengarkan
               </button>
             )}

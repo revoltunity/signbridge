@@ -50,6 +50,6 @@ test('mesin: isyarat di luar kosakata dilaporkan sebagai "unverified" sekali, bu
 test('App memakai kosakata terverifikasi dan menampilkan jawaban jujur', () => {
   const app = fs.readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
   assert.ok(/allowedLabels: REGISTERED_WORDS/.test(app));
-  assert.ok(/Isyarat belum terverifikasi/.test(app) && /tidak menebak/i.test(app));
+  assert.ok(/Belum tersedia/.test(app) && /tidak menebak/i.test(app));
   assert.ok(!/classes\.length\} kata/.test(app), 'jumlah kelas model (25) tidak boleh tampil');
 });
