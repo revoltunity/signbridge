@@ -30,3 +30,32 @@ test('handExtractor memakai shouldForceCpu; galat deteksi tidak lagi ditelan; av
   assert.ok(/mode !== 'text'\s*\n\s*\? null/.test(app), 'Hand3D harus tidak dirender saat tab kamera aktif');
   assert.ok(/\?debug|\[\?&\]debug/.test(app));
 });
+
+test('satu keluarga model aktif per tab: tab Teman Dengar membuang detektor tangan, tab kamera melepas avatar 3D', () => {
+  const app = txt('../src/App.jsx');
+  const m = /if \(mode === 'camera'\) \{([\s\S]*?)\n    \}\n([\s\S]*?)\[mode, runWarmUp\]/.exec(app);
+  assert.ok(m, 'efek pergantian tab tidak ditemukan');
+  assert.ok(/runWarmUp\(\)/.test(m[1]), 'tab kamera memuat detektor');
+  assert.ok(/stopCamera\(\)/.test(m[2]) && /closeHandExtractor\(\)/.test(m[2]) && /resetWarmUp\(\)/.test(m[2]), 'tab teks mematikan kamera dan membuang detektor');
+  assert.ok(!/window\.setTimeout\(\(\) => setStageEnabled/.test(app), 'tidak ada lagi pemuatan detektor saat halaman dibuka');
+  assert.ok(/useGLTF\.clear\(MODEL_URL\)/.test(txt('../src/components/SignStage.jsx')), 'cache GLB dikosongkan saat avatar dilepas');
+});
+
+import { canMeterWhileListening, describeSpeechError } from '../src/lib/speech.js';
+
+test('suara di HP: pengukur mic (getUserMedia) tidak dijalankan bersama SpeechRecognition; laptop tetap boleh', () => {
+  assert.equal(canMeterWhileListening({ userAgent: ANDROID }), false);
+  assert.equal(canMeterWhileListening({ userAgent: IPHONE }), false);
+  assert.equal(canMeterWhileListening({ userAgent: DESKTOP, platform: 'MacIntel', maxTouchPoints: 5 }), false);
+  assert.equal(canMeterWhileListening({ userAgent: DESKTOP, coarsePointer: true }), false);
+  assert.equal(canMeterWhileListening({ userAgent: DESKTOP, platform: 'Win32' }), true);
+  const app = txt('../src/App.jsx');
+  assert.ok(/meterOk\) startMeter\(\); else/.test(app), 'startMeter hanya bila meterOk');
+  assert.ok(/recognition\.start\(\)/.test(app) && /try \{ recognition\.start/.test(app), 'start() dibungkus try/catch');
+});
+
+test('pesan galat suara spesifik, bukan satu pesan umum "periksa izin"', () => {
+  for (const code of ['not-allowed', 'no-speech', 'audio-capture', 'network', 'language-not-supported']) assert.ok(describeSpeechError(code).length > 10, code);
+  assert.equal(describeSpeechError('aborted'), '');
+  assert.notEqual(describeSpeechError('network'), describeSpeechError('audio-capture'));
+});

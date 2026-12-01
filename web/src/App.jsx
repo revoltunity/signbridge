@@ -3,7 +3,7 @@ import { createSignPlayer, parsePoses } from './lib/signPlayback';
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Camera, Info, List, Mic, Volume2, X } from 'lucide-react';
 import { isSupabaseConfigured } from './lib/supabase';
-import { createSpeechRecognition, speakIndonesian } from './lib/speech';
+import { createSpeechRecognition, speakIndonesian, canMeterWhileListening, describeSpeechError } from './lib/speech';
 import { startMicMeter } from './lib/micLevel';
 import { extractHands, closeHandExtractor, resetHandExtractor, getHandExtractorInfo } from './lib/recognition/handExtractor';
 import { warmUpRecognizer, resetWarmUp } from './lib/recognition/warmup';
@@ -367,6 +367,7 @@ export default function App() {
     meterTokenRef.current += 1;
     meterStopRef.current?.();
     meterStopRef.current = null;
+    waveRef.current?.removeAttribute('data-synthetic');
     waveRef.current?.querySelectorAll('i').forEach(el => el.style.removeProperty('--l'));
   };
 
@@ -388,11 +389,18 @@ export default function App() {
       setStatus('Browser ini belum mendukung Speech Recognition. Coba Chrome atau Edge.');
       return;
     }
+    window.speechSynthesis?.cancel();                         // suara pembaca (TTS) tidak boleh terekam mikrofon
+    try { recognitionRef.current?.abort?.(); } catch { /* sudah berhenti */ }
     recognitionRef.current = recognition;
+    const meterOk = canMeterWhileListening({
+      userAgent: navigator.userAgent || '', platform: navigator.platform || '',
+      maxTouchPoints: navigator.maxTouchPoints || 0, coarsePointer: !!window.matchMedia?.('(pointer: coarse)').matches,
+    });
     recognition.onstart = () => {
       setListening(true);
       setStatus('Mendengarkan suara…');
-      startMeter();
+      // HP: JANGAN buka mikrofon kedua untuk pengukur level (membuat pengenal suara kehilangan audio). Pakai animasi sintetis.
+      if (meterOk) startMeter(); else waveRef.current?.setAttribute('data-synthetic', '1');
     };
     recognition.onresult = event => {
       const transcript = Array.from(event.results).map(result => result[0].transcript).join('');
@@ -402,18 +410,16 @@ export default function App() {
     recognition.onerror = event => {
       stopMeter();
       setListening(false);
-      setStatus(event?.error === 'not-allowed' || event?.error === 'service-not-allowed'
-        ? 'Izin mikrofon ditolak. Izinkan akses mikrofon di browser.'
-        : event?.error === 'no-speech'
-          ? 'Suara tidak terdengar. Coba bicara lagi.'
-          : 'Mikrofon tidak dapat digunakan. Periksa izin browser.');
+      const message = describeSpeechError(event?.error);
+      if (message) setStatus(message);
     };
     recognition.onend = () => {
       stopMeter();
       setListening(false);
       setStatus(prev => (prev === 'Mendengarkan suara…' ? 'Input suara selesai' : prev));
     };
-    recognition.start();
+    try { recognition.start(); }
+    catch (error) { setListening(false); setStatus('Pengenalan suara belum siap. Coba tekan tombol bicara lagi.'); }
   };
 
   const stopVoiceInput = () => recognitionRef.current?.stop();
