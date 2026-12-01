@@ -88,6 +88,9 @@ function Stage({ player }) {
 }
 
 export default function SignStage({ player, caption = '', height = 380, onLost }) {
+  // Avatar dilepas saat pindah ke tab kamera: kosongkan cache GLB agar memori terbebas, dan agar tekstur yang sudah
+  // dibuang R3F tidak dipakai ulang ketika tab ini dibuka lagi.
+  useEffect(() => () => { try { useGLTF.clear(MODEL_URL); } catch { /* abaikan */ } }, []);
   return (
     <div style={{ position: 'relative', width: '100%', height, borderRadius: 18, overflow: 'hidden', background: 'linear-gradient(145deg, #f4eee8, #e7ded4)' }}>
       {/* Sudut pandang penonton: kamera di depan penanda isyarat. Tangan kanan penanda tampak di sisi kiri layar. */}
@@ -113,4 +116,3 @@ export default function SignStage({ player, caption = '', height = 380, onLost }
     </div>
   );
 }
-
