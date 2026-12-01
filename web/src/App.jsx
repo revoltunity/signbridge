@@ -10,6 +10,7 @@ import { warmUpRecognizer, resetWarmUp } from './lib/recognition/warmup';
 import { createStaticEngine } from './lib/recognition/staticEngine';
 import { SENSITIVITY_PRESETS } from './lib/recognition/config';
 import ModelBoundary from './components/ModelBoundary.jsx';
+import VocabularyDialog from './components/VocabularyDialog.jsx';
 
 // Avatar 3D (three.js + GLB ±1 MB; tekstur sudah diperkecil agar muat di memori GPU HP) dimuat malas dan baru setelah detektor/model kata siap, agar unduhan
 // pengenalan tidak berebut bandwidth dengan avatar di HP.
@@ -100,13 +101,14 @@ export default function App() {
   const [videoAspect, setVideoAspect] = useState(0);
   const [status, setStatus] = useState('');
   const [aboutOpen, setAboutOpen] = useState(false);
-  const [wordsOpen, setWordsOpen] = useState(false);
+  const [wordsOpen, setWordsOpen] = useState(false);      // Teman Dengar: tabel 9 kata
+  const [galleryOpen, setGalleryOpen] = useState(false);  // Teman Tuli: 9 foto isyarat
   useEffect(() => {
-    if (!aboutOpen && !wordsOpen) return undefined;
-    const onKey = e => { if (e.key === 'Escape') { setAboutOpen(false); setWordsOpen(false); } };
+    if (!aboutOpen && !wordsOpen && !galleryOpen) return undefined;
+    const onKey = e => { if (e.key === 'Escape') { setAboutOpen(false); setWordsOpen(false); setGalleryOpen(false); } };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [aboutOpen, wordsOpen]);
+  }, [aboutOpen, wordsOpen, galleryOpen]);
 
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
@@ -569,6 +571,9 @@ export default function App() {
             </div>
           )}
 
+          <button type="button" className="sb-btn sb-btn--secondary sb-btn--compact sb-vocab-btn" onClick={() => setWordsOpen(true)} aria-haspopup="dialog">
+            <Info size={18} aria-hidden="true" /> Tidak semua kosakata tersedia · lihat {REGISTERED_WORDS.length} kata
+          </button>
         </section>
 
         <section className="sb-stage" aria-label="Peragaan isyarat">
@@ -663,27 +668,17 @@ export default function App() {
               </button>
             )}
           </div>
+
+          <button type="button" className="sb-btn sb-btn--secondary sb-btn--compact sb-vocab-btn" onClick={() => setGalleryOpen(true)} aria-haspopup="dialog">
+            <Info size={18} aria-hidden="true" /> Tidak semua kosakata tersedia · lihat {REGISTERED_WORDS.length} isyarat
+          </button>
         </section>
       </div>
 
       {status && <p className="sb-status" role="status">{status}</p>}
 
-      {wordsOpen && (
-        <div className="sb-overlay" onClick={() => setWordsOpen(false)}>
-          <div className="sb-modal" role="dialog" aria-modal="true" aria-labelledby="vocab-title" onClick={e => e.stopPropagation()}>
-            <div className="sb-modal__head">
-              <div>
-                <h2 className="sb-title" id="vocab-title">Kata yang tersedia</h2>
-                <p className="sb-note">Terverifikasi SIBI · statis · {REGISTERED_WORDS.length} kata</p>
-              </div>
-              <button type="button" className="sb-btn sb-btn--secondary sb-btn--icon" onClick={() => setWordsOpen(false)} aria-label="Tutup"><X size={20} aria-hidden="true" /></button>
-            </div>
-            <div className="sb-chips">
-              {REGISTERED_WORDS.map(w => <span key={w} className="sb-chip">{w}</span>)}
-            </div>
-          </div>
-        </div>
-      )}
+      {wordsOpen && <VocabularyDialog variant="table" onClose={() => setWordsOpen(false)} />}
+      {galleryOpen && <VocabularyDialog variant="gallery" onClose={() => setGalleryOpen(false)} />}
 
       {aboutOpen && (
         <div className="sb-overlay" onClick={() => setAboutOpen(false)}>

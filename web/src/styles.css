@@ -143,3 +143,19 @@ img, video, canvas, svg { max-width: 100%; }
 .sb-wave[data-synthetic] i:nth-child(6) { animation-delay: .6s; }
 @keyframes sb-wave-synth { 0%, 100% { transform: scaleY(.25); } 50% { transform: scaleY(.9); } }
 @media (prefers-reduced-motion: reduce) { .sb-wave[data-synthetic] i:nth-child(n) { animation: none; transform: scaleY(.5); } }
+
+
+/* ===== Dialog kosakata: tabel 9 kata (Teman Dengar) & galeri 9 foto isyarat (Teman Tuli) ===== */
+.sb-vocab-btn { align-self: flex-start; text-align: left; }
+.sb-modal--wide { max-width: 52rem; }
+.sb-tablewrap { overflow-x: auto; border: 1px solid var(--sb-line); border-radius: var(--sb-radius-field); }
+.sb-table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.sb-table caption { text-align: left; padding: 10px 14px; }
+.sb-table th, .sb-table td { padding: 10px 14px; text-align: left; border-top: 1px solid var(--sb-line); }
+.sb-table thead th { background: var(--sb-teal-soft); color: var(--sb-teal-dark); font-weight: 700; border-top: 0; }
+.sb-table tbody th { font-weight: 700; text-transform: capitalize; }
+.sb-gallery { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.sb-gallery__item { margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.sb-gallery__item img { width: 100%; aspect-ratio: 1; object-fit: contain; background: var(--sb-teal-soft); border-radius: var(--sb-radius-field); }
+.sb-gallery__item figcaption { font-weight: 700; text-transform: capitalize; text-align: center; }
+@media (max-width: 480px) { .sb-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .sb-vocab-btn { width: 100%; justify-content: center; } }
